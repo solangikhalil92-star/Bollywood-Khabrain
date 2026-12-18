@@ -1,0 +1,79 @@
+# Newzz4Bolly AI Publisher
+
+A separate Cloudflare Worker admin app for drafting original entertainment articles and sending reviewed posts to the Newzz4Bolly Blogger blog. It does **not** replace or modify the existing GitHub Pages `index.html` or `CNAME`.
+
+## Included
+- `/admin` dashboard: sign-in, Blogger connection status, AI draft generation, editing, Blogger draft save, and deliberate publish action.
+- Cloudflare Worker API: OpenAI article drafting and Blogger API integration.
+- Google OAuth with offline access; refresh token is encrypted before storage in Cloudflare KV.
+- No automatic bulk publishing. A human must review the article and choose Draft or Publish.
+
+## 1. Create Cloudflare resources
+1. Create a Cloudflare Worker named `newzz4bolly-ai-publisher`.
+2. Create a KV namespace (for example `N4B_PRIVATE`) and bind it to the Worker as `PRIVATE_KV`.
+3. Deploy `worker/worker.js` as the Worker entry point.
+4. Set the Worker compatibility date in `wrangler.toml` or in the Cloudflare dashboard.
+
+## 2. Configure secrets and variables
+Set these as Worker secrets (not in GitHub source):
+- `ADMIN_PASSWORD` — a long, unique dashboard password.
+- `SESSION_SECRET` — random secret, at least 32 bytes.
+- `TOKEN_ENCRYPTION_KEY` — base64url-encoded 32-byte key.
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `OPENAI_API_KEY`
+
+Set these as Worker variables:
+- `GOOGLE_REDIRECT_URI` — `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/oauth/callback`
+- `BLOGGER_BLOG_ID` — numeric Blogger blog ID for Newzz4Bolly.
+- `BLOGGER_BLOG_NAME` — `Newzz4Bolly` (display-only fallback).
+- `OPENAI_MODEL` — optional; default is `gpt-4.1-mini`.
+
+Generate secrets locally (examples):
+```bash
+openssl rand -base64 48
+openssl rand -base64 32
+```
+For `TOKEN_ENCRYPTION_KEY`, generate 32 random bytes and base64url encode them without padding. Do not reuse `SESSION_SECRET` as the encryption key.
+
+## 3. Google OAuth setup
+1. In Google Cloud Console, create/select a project and enable **Blogger API v3**.
+2. Configure the OAuth consent screen and add your Google account as a test user if the app is in Testing.
+3. Create an OAuth Client ID of type **Web application**.
+4. Add the exact Worker callback URL above to **Authorized redirect URIs**.
+5. Put the client ID and secret into Cloudflare Worker secrets.
+6. Open the Worker `/admin`, sign in, and click **Connect Google Blogger**.
+7. Approve access using the Google account that owns or can edit Newzz4Bolly.
+
+The Worker stores the refresh token encrypted in the bound KV namespace. Do not expose or paste credentials into chat.
+
+## 4. Find the Blogger Blog ID
+In Blogger, open the Newzz4Bolly dashboard and inspect the blog ID in the address bar or use the Blogger API `blogs.getByUrl` method. Set it as `BLOGGER_BLOG_ID`.
+
+## 5. Test safely
+1. Open `https://YOUR-WORKER...workers.dev/admin`.
+2. Sign in and connect Blogger.
+3. Generate a test draft using verified source notes.
+4. Check names, dates, quotes, film details, image rights, and source accuracy.
+5. Click **Save as Blogger draft** first.
+6. Publish only after your own editorial review.
+
+## Important editorial and AdSense notes
+- AI output can be wrong or outdated. Source notes should be factual and verifiable.
+- Do not publish copied, spun, thin, misleading, or mass-produced articles.
+- Add your own reporting, context, useful information, and legitimate image permissions.
+- The dashboard does not guarantee Google Search ranking or AdSense approval.
+- The Google Blogger OAuth permission is broad enough to manage Blogger content for the authorizing Google account. Authorize only the intended account.
+
+## Security / deployment notes
+- Keep all secrets in Cloudflare Worker Secrets. Never commit `.dev.vars` or real credentials.
+- Protect access to the Worker URL and use a strong unique admin password.
+- This starter is intended for a single site owner/admin. Before multi-user use, add role management and audit logging.
+- The OAuth callback uses a short-lived state value stored in KV. The callback route is intentionally reachable without the dashboard cookie because Google redirects the browser there after consent; state validation protects the flow.
+- Use HTTPS only. Cloudflare Workers URLs provide HTTPS by default.
+
+## Current limitations
+- The article editor accepts HTML; review markup before saving.
+- Search description is sent as Blogger `customMetaData`; confirm how it appears in the chosen Blogger theme and search snippets.
+- The starter does not fetch or scrape source URLs. Paste source notes/facts into the editor so the model has an explicit factual basis.
+- Existing GitHub `index.html` and `CNAME` are not included or modified. To wire a dashboard link into the current site, first share the GitHub repository URL or the current site files.

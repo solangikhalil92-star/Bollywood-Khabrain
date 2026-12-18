@@ -1,0 +1,9 @@
+# Example only. Never commit real credentials.
+ADMIN_PASSWORD="replace-with-a-long-unique-password"
+SESSION_SECRET="replace-with-random-secret"
+TOKEN_ENCRYPTION_KEY="replace-with-base64url-encoded-32-byte-key"
+GOOGLE_CLIENT_ID="your-google-oauth-client-id"
+GOOGLE_CLIENT_SECRET="your-google-oauth-client-secret"
+OPENAI_API_KEY="your-openai-api-key"
+GOOGLE_REDIRECT_URI="https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/oauth/callback"
+BLOGGER_BLOG_ID="your-numeric-blog-id"

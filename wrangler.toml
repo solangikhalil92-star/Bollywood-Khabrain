@@ -1,0 +1,12 @@
+name = "newzz4bolly-ai-publisher"
+main = "worker/worker.js"
+compatibility_date = "2026-12-18"
+
+[[kv_namespaces]]
+binding = "PRIVATE_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+BLOGGER_BLOG_NAME = "Newzz4Bolly"
+OPENAI_MODEL = "gpt-4.1-mini"
+# Set GOOGLE_REDIRECT_URI and BLOGGER_BLOG_ID in the Cloudflare dashboard.
