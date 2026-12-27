@@ -255,34 +255,54 @@ async function handle(request, env) {
         }, 200, origin);
       }
       if (mode === "upcoming") {
-        const data = await tmdb("/movie/upcoming?region=IN&language=en-US&page=1", env);
-        const results = (data.results || []).filter(function(item) {
-          return item.original_language === "hi";
-        }).slice(0, 12).map(function(item) {
+        const items = await fetchFeed("releases");
+        const results = items.slice(0, 12).map(function(item) {
           return {
-            id: item.id, title: item.title || item.name || "", overview: item.overview || "",
-            releaseDate: item.release_date || "", rating: item.vote_average || null,
-            poster: imageUrl(item.poster_path, "w500"), backdrop: imageUrl(item.backdrop_path, "w1280"),
-            source: "TMDB", sourceUrl: "https://www.themoviedb.org/movie/" + item.id
+            title: item.title, summary: item.summary, publishedAt: item.publishedAt,
+            link: item.link, source: "Bollywood Hungama"
           };
         });
-        return json({ mode: mode, attribution: "Movie data and images supplied by TMDB. See themoviedb.org.", results: results }, 200, origin);
+        return json({
+          mode: mode, source: "Bollywood Hungama release-date RSS",
+          note: "Upcoming release information is fetched from the publisher's public release feed; availability depends on feed updates.",
+          results: results
+        }, 200, origin);
       }
       return json({ error: "Unknown movie mode", results: [] }, 400, origin);
     }
     if (url.pathname === "/api/people") {
-      const data = await tmdb("/person/popular?language=en-US&page=1", env);
-      const results = (data.results || []).filter(function (person) {
-        return person.known_for_department === "Acting" && (person.known_for || []).some(function (work) { return work.original_language === "hi"; });
-      }).slice(0, 12).map(function (person) {
+      const celebrities = [
+        "Shah Rukh Khan", "Salman Khan", "Aamir Khan", "Amitabh Bachchan",
+        "Akshay Kumar", "Ranbir Kapoor", "Ranveer Singh", "Deepika Padukone",
+        "Alia Bhatt", "Priyanka Chopra", "Kareena Kapoor Khan", "Katrina Kaif"
+      ];
+      const profiles = await Promise.allSettled(celebrities.map(async function (name) {
+        const response = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(name), {
+          headers: { "User-Agent": "Newzz4Bolly-CelebrityProfiles/1.0 (https://newzz4bolly.blogspot.com)" },
+          cf: { cacheTtl: 86400, cacheEverything: true }
+        });
+        if (!response.ok) throw new Error("Wikipedia profile unavailable: " + name);
+        const person = await response.json();
+        const image = person.thumbnail && person.thumbnail.source ? person.thumbnail.source :
+          (person.originalimage && person.originalimage.source ? person.originalimage.source : "");
         return {
-          id: person.id, name: person.name,
-          knownFor: (person.known_for || []).map(function (work) { return work.title || work.name || ""; }).filter(Boolean).slice(0, 3),
-          popularity: person.popularity || null, profile: imageUrl(person.profile_path, "w342"),
-          source: "TMDB", sourceUrl: "https://www.themoviedb.org/person/" + person.id
+          name: person.title || name,
+          knownFor: person.description ? [person.description] : ["Indian film industry"],
+          profile: image,
+          source: "Wikipedia",
+          sourceUrl: person.content_urls && person.content_urls.desktop ? person.content_urls.desktop.page :
+            "https://en.wikipedia.org/wiki/" + encodeURIComponent(name.replace(/ /g, "_"))
         };
-      });
-      return json({ attribution: "Celebrity profile data and images supplied by TMDB. See themoviedb.org.", results: results }, 200, origin);
+      }));
+      const results = profiles.filter(function (item) {
+        return item.status === "fulfilled";
+      }).map(function (item) { return item.value; });
+      return json({
+        source: "Wikipedia",
+        attribution: "Biographical summaries and profile photos are provided by Wikipedia. Each profile links to its source.",
+        count: results.length,
+        results: results
+      }, 200, origin);
     }
     if (url.pathname === "/api/videos") {
       const videoType = (url.searchParams.get("type") || "trailers").toLowerCase();
