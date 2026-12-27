@@ -9,7 +9,7 @@ Separate read-only Cloudflare Worker for Blogger homepage widgets. It does not r
 - GET /api/trending?period=live|12h|24h|3d — recent headlines filtered by publication time. This is a recency list, not a page-view popularity ranking.
 - GET /api/movies?mode=popular|upcoming|trending — movie metadata, ratings and posters from TMDB.
 - GET /api/people — popular acting profiles from TMDB.
-- GET /api/videos?type=trailers|interviews|songs|ott — YouTube search by video category (optional YouTube API key).
+- GET /api/videos?type=trailers|interviews|songs|ott — recent videos from selected official Bollywood studio YouTube channel feeds; no YouTube API key required.
 
 RSS cards link to the original publisher and do not republish full articles. The box-office widget reads the daily India collection table from Bollywood Hungama. Figures are attributed to the source, marked reported/live-estimate where indicated, and may be revised; the widget shows a fallback source link if parsing fails.
 
@@ -19,18 +19,14 @@ From the widgets directory:
 npx.cmd wrangler deploy
 npx.cmd wrangler secret put TMDB_API_KEY
 ```
-The TMDB key is required for movie and celebrity cards. Optional YouTube key:
-```powershell
-npx.cmd wrangler secret put YOUTUBE_API_KEY
-```
-Never place keys in index.html, wrangler.toml or GitHub.
+The TMDB key is required for movie and celebrity cards. YouTube trailer cards use public official-channel RSS feeds and do not require a YouTube API key. Never place keys in index.html, wrangler.toml or GitHub.
 
 After deployment, replace API_BASE in the homepage script in index.html with your exact Worker URL, for example https://newzz4bolly-widgets.YOUR-SUBDOMAIN.workers.dev. Upload the updated XML theme to Blogger if your blog does not automatically use this repository file.
 
 ## Rights and attribution
 - RSS is used for headline discovery and source links only. Respect the publisher's terms; do not copy full articles or reuse copyrighted photos without permission.
 - TMDB data and images are subject to TMDB terms and attribution requirements. The homepage displays TMDB attribution.
-- YouTube results link to YouTube; use the official player/embed and follow each video's embedding settings.
+- YouTube videos are read from public RSS feeds for selected official studio channels (T-Series, YRF, Dharma Productions, Zee Studios and Red Chillies Entertainment). Results link to YouTube; use the official player/embed and follow each video's embedding settings.
 - The existing gallery continues to use images from your own Blogger posts.
 
 ## Limitations
