@@ -9,7 +9,7 @@ A separate Cloudflare Worker admin app for drafting original entertainment artic
 - No automatic bulk publishing. A human must review the article and choose Draft or Publish.
 
 ## 1. Create Cloudflare resources
-1. Create a Cloudflare Worker named `newzz4bolly-ai-publisher`.
+1. Use the existing Cloudflare Worker named `newzz4bolly-ai-news`; do not create a second publisher Worker.
 2. Create a KV namespace (for example `N4B_PRIVATE`) and bind it to the Worker as `PRIVATE_KV`.
 3. Deploy `worker/worker.js` as the Worker entry point.
 4. Set the Worker compatibility date in `wrangler.toml` or in the Cloudflare dashboard.
@@ -94,7 +94,7 @@ This widgets API is separate from the private Blogger publishing/admin workflow.
 
 ## AI article publisher (separate Worker)
 
-The publisher source is `worker/worker.js`. It is deliberately separate from `widgets/worker.js` and deploys as `newzz4bolly-ai-publisher`.
+The publisher source is `worker/worker.js`. It is deliberately separate from `widgets/worker.js` and deploys to the existing `newzz4bolly-ai-news` Worker.
 
 - `/admin`: password-protected editorial dashboard.
 - `/api/topics`: discovers recent Bollywood coverage from Google News RSS and Bollywood Hungama RSS.
