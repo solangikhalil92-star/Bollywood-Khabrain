@@ -1,27 +1,29 @@
-# Repository-specific integration notes
+# Repository integration notes
 
-Repository checked: https://github.com/solangikhalil92-star/Bollywood-Khabrain
+Repository: https://github.com/solangikhalil92-star/Bollywood-Khabrain
 
-## What is currently in the repository
-- The repository is public and its default branch is `main`.
-- It currently contains `index.html` and `CNAME`.
-- The `index.html` is a large Blogger XML theme/template (about 3,664 lines in GitHub's rendered file view), not a conventional standalone static landing page.
-- `CNAME` contains `newzz4bolly.blogspot.com`.
+## Existing Blogger site
+- Default branch: `main`.
+- `index.html` is the Blogger XML theme/template, not a conventional standalone static landing page.
+- `CNAME` remains unchanged and points to `newzz4bolly.blogspot.com`.
+- The original theme structure and existing Blogger feed-powered widgets have been preserved.
 
-## Safe integration decision
-Keep both existing repository files unchanged:
-- Do not replace `index.html` with the Worker dashboard.
-- Do not change `CNAME`.
-- Deploy this AI Publisher as a separate Cloudflare Worker URL, for example `https://newzz4bolly-ai-publisher.<your-subdomain>.workers.dev/admin`.
-- Do not add a public dashboard/admin link to the blog. Open the Worker admin URL privately and protect it with the configured admin password.
+## Homepage widgets added
+- Remote homepage sections for recent headlines, release dates, featured stories, reviews, music reviews, box-office analysis headlines, Hindi movie cards, Hindi-film acting profiles, and optional YouTube trailer search.
+- A separate read-only Cloudflare Worker at `widgets/worker.js`, configured by `widgets/wrangler.toml`.
+- Deployment instructions and API/rights limitations in `widgets/README.md`.
 
-The Blogger site itself remains the publishing destination. The Worker uses the Blogger API after the owner authorizes the Google account.
+## Owner setup still required
+1. Deploy the widgets Worker from the `widgets` directory.
+2. Add `TMDB_API_KEY` as a Cloudflare Worker secret; add `YOUTUBE_API_KEY` only if trailer search is wanted.
+3. Replace the `API_BASE` placeholder in the Blogger homepage script with the exact deployed Worker URL.
+4. Upload the updated `index.html` XML template through Blogger Theme → Edit HTML (keep a backup first).
 
-## What still needs owner-side configuration
-1. Create the Cloudflare Worker and KV namespace.
-2. Add the secrets and variables described in `README.md`.
-3. Enter the exact OAuth callback URL in Google Cloud Console.
-4. Set the correct numeric Blogger Blog ID for Newzz4Bolly.
-5. Sign in to the Worker dashboard and connect the Google account that manages the blog.
-
-No changes have been pushed to GitHub, Blogger, Cloudflare, or Google. This package is for manual setup.
+## Important boundaries
+- The widgets Worker is read-only; it does not publish posts or change Blogger content.
+- The existing article-publisher workflow remains separate.
+- RSS results are short headline metadata linking to the original publisher; do not republish full articles or copyrighted photos without permission.
+- TMDB posters/profile images require compliance with TMDB's terms and attribution.
+- Box-office feed cards show analysis headlines, not verified live collection numbers.
+- Trending period filters use RSS publication time, not page views or popularity scores.
+- No Worker deployment, Cloudflare secret setup, or Blogger theme upload has been performed by this repository commit.
