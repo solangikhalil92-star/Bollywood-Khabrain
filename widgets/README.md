@@ -4,14 +4,14 @@ Separate read-only Cloudflare Worker for Blogger homepage widgets. It does not r
 
 ## Endpoints
 - GET /api/health — configuration status.
-- GET /api/boxoffice — daily India collection rows parsed from Bollywood Hungama, with source URL and checked timestamp.\n- GET /api/feeds?type=news|features|reviews|previews|music|releases|boxoffice|ott|celebs — short headline metadata and links from public RSS sources. OTT and celebrity feeds use Google News RSS search results and link to the original publishers.
+- GET /api/boxoffice — Google News box-office coverage; verified collection figures are not fabricated.\n- GET /api/feeds?type=news|features|reviews|previews|music|releases|boxoffice|ott|celebs — short headline metadata and links from public RSS sources. OTT and celebrity feeds use Google News RSS search results and link to the original publishers.
 - GET /api/ott — OTT and web-series headlines (India-focused search).
 - GET /api/trending?period=live|12h|24h|3d — recent headlines filtered by publication time. This is a recency list, not a page-view popularity ranking.
 - GET /api/movies?mode=popular|upcoming|trending — movie metadata, ratings and posters from TMDB.
 - GET /api/people — popular acting profiles from TMDB.
 - GET /api/videos?type=trailers|interviews|songs|ott — recent videos from selected official Bollywood studio YouTube channel feeds; no YouTube API key required.
 
-RSS cards link to the original publisher and do not republish full articles. The box-office widget reads the daily India collection table from Bollywood Hungama. Figures are attributed to the source, marked reported/live-estimate where indicated, and may be revised; the widget shows a fallback source link if parsing fails.
+RSS cards link to the original publisher and do not republish full articles. Box-office reporting is discovered through Google News. Numeric collection totals are intentionally not displayed unless a verifiable data source is configured.
 
 ## Deploy
 From the widgets directory:
@@ -30,7 +30,7 @@ After deployment, replace API_BASE in the homepage script in index.html with you
 - The existing gallery continues to use images from your own Blogger posts.
 
 ## Limitations
-- Box-office figures are sourced from Bollywood Hungama’s public daily India table. Source availability or markup changes can temporarily prevent parsing; the widget then displays a direct source link. Figures are trade-reported and may be estimates/revised.
+- Box-office stories use Google News RSS discovery and link to original publishers. Numeric collection data is disabled without a verifiable source.
 - RSS publication time is used for recency. There is no verified views-based trending, Celeb Meter or Film Meter ranking without a licensed analytics source. OTT headlines are news discovery, not a verified streaming availability catalogue. TMDB movie/celebrity images require a valid key, attribution, and any commercial-use permission required by TMDB; do not assume the free API tier permits a monetized site.
 
 ## Deploy directly from GitHub (no local setup)
