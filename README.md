@@ -84,3 +84,29 @@ The Blogger theme now includes remote modules for recent Bollywood headlines, re
 The read-only data API lives in `widgets/worker.js` and has its own `widgets/wrangler.toml`. Follow [widgets/README.md](widgets/README.md) to deploy it, set the `TMDB_API_KEY` (and optional `YOUTUBE_API_KEY`) secrets, then replace the `API_BASE` placeholder in `index.html` with the deployed Worker URL. Upload the updated Blogger XML theme to Blogger after the API is configured.
 
 This widgets API is separate from the private Blogger publishing/admin workflow. It does not publish articles. RSS cards link to their original source; box-office cards are editorial analysis rather than live collection figures; trending periods measure publication recency rather than views.
+
+
+## AI article publisher (separate Worker)
+
+The publisher source is `worker/worker.js`. It is deliberately separate from `widgets/worker.js` and deploys as `newzz4bolly-ai-publisher`.
+
+- `/admin`: password-protected editorial dashboard.
+- `/api/topics`: discovers recent Bollywood coverage from Google News RSS and Bollywood Hungama RSS.
+- `/api/generate`: generates an original, source-attributed article from a selected source record.
+- `/api/daily-draft`: creates one article from a fresh, non-duplicate topic and saves it to Blogger Drafts.
+- Scheduled trigger: `0 3 * * *` UTC (08:00 Pakistan time). It creates a Blogger Draft only; it never publishes automatically.
+- Recent topic URLs/titles are retained in the bound KV namespace to avoid repeats.
+- Google refresh tokens are encrypted with AES-GCM before being stored in KV.
+
+### Publisher deployment setup
+
+Keep the existing publisher KV namespace so the encrypted Blogger OAuth connection remains available. In GitHub repository Settings → Secrets and variables → Actions, set:
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `PRIVATE_KV_NAMESPACE_ID` — the ID of the existing KV namespace already bound to the live publisher.
+
+The Cloudflare Worker must also have these existing secrets configured: `ADMIN_PASSWORD`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `OPENAI_API_KEY`. Set Worker variables `GOOGLE_REDIRECT_URI` and `BLOGGER_BLOG_ID`. The redirect URI must be the exact publisher Worker callback URL ending in `/oauth/callback`.
+
+The GitHub Actions workflow `.github/workflows/deploy-publisher.yml` deploys only the publisher Worker. It requires the three GitHub Actions secrets above and substitutes the existing KV namespace ID at deploy time. Do not use a new KV namespace unless you are intentionally reconnecting Blogger from scratch.
+
+Before the first deployment, confirm the existing KV namespace ID and confirm that all publisher secrets/variables are configured in Cloudflare. After deployment, open the publisher Worker URL at `/admin`, sign in, and verify Blogger connection status. No Blogger theme upload is required for this separate admin dashboard.
