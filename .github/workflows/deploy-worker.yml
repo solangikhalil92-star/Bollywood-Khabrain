@@ -1,0 +1,53 @@
+name: Validate and Deploy NEWZZ4BOLLY Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "worker/**"
+      - "wrangler.toml"
+      - ".github/workflows/deploy-worker.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate Worker JavaScript syntax
+        run: node --check worker/worker.js
+
+      - name: Install Wrangler
+        run: npm install --global wrangler
+
+      - name: Inject KV namespace ID from GitHub Secret
+        env:
+          KV_NAMESPACE_ID: ${{ secrets.CLOUDFLARE_KV_NAMESPACE_ID }}
+        run: |
+          if [ -z "$KV_NAMESPACE_ID" ]; then
+            echo "Missing GitHub Secret: CLOUDFLARE_KV_NAMESPACE_ID"
+            exit 1
+          fi
+          sed -i "s/REPLACE_WITH_YOUR_KV_NAMESPACE_ID/$KV_NAMESPACE_ID/g" wrangler.toml
+          if grep -q "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" wrangler.toml; then
+            echo "KV namespace placeholder remains unresolved"
+            exit 1
+          fi
+
+      - name: Deploy Worker to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in GitHub Actions Secrets."
+            exit 1
+          fi
+          wrangler deploy
