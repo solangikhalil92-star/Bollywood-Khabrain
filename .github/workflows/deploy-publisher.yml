@@ -2,12 +2,6 @@ name: Deploy Newzz4Bolly AI Publisher
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "worker/**"
-      - "wrangler.toml"
-      - ".github/workflows/deploy-publisher.yml"
 
 jobs:
   deploy:
