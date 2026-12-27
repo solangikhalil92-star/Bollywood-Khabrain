@@ -1490,9 +1490,11 @@ html body .header-outer,html body .tabs-outer{background:#fff!important}
 </section>
 <section class="bk-section"><div class="bk-heading"><h2>Upcoming Movie Releases</h2><small>Release date feed</small></div><div class="bk-remote-grid" id="bkRemoteReleases"><div class="bk-remote-status">Release calendar loads from the configured RSS feed.</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Movie Meter</h2><small>Popular Hindi cinema • Live news coverage</small></div><div class="bk-remote-grid" id="bkRemoteMovies"><div class="bk-remote-status">Loading popular Hindi movie coverage...</div></div></section>
+<section class="bk-glass-ad-section" aria-label="Featured movie spotlight"><a class="bk-glass-ad bk-glass-ad-horizontal" id="bkMovieSpotlight" href="https://www.bollywoodhungama.com/" target="_blank" rel="noopener noreferrer"><span class="bk-glass-ad-kicker">MOVIE SPOTLIGHT</span><span class="bk-glass-ad-copy"><strong id="bkMovieSpotlightTitle">The latest Bollywood buzz</strong><small id="bkMovieSpotlightText">Discover the stories everyone is talking about.</small></span><span class="bk-glass-ad-cta">EXPLORE STORIES ↗</span><span class="bk-glass-ad-shine" aria-hidden="true"></span></a></section>
 <section class="bk-section"><div class="bk-heading"><h2>Upcoming Hindi Movies</h2><small>Release calendar • Publisher RSS</small></div><div class="bk-remote-grid" id="bkRemoteUpcoming"><div class="bk-remote-status">Loading upcoming Hindi movie releases from the publisher feed...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Trending Movies</h2><small>Trending Bollywood movie coverage • Live RSS</small></div><div class="bk-remote-grid" id="bkRemoteTrendingMovies"><div class="bk-remote-status">Loading trending Bollywood movie coverage...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Celeb Meter</h2><small>Popular Bollywood actors • Wikipedia profiles</small></div><div class="bk-remote-grid" id="bkRemotePeople"><div class="bk-remote-status">Loading Bollywood celebrity profiles and photos...</div></div></section>
+<aside class="bk-glass-ad bk-glass-ad-vertical" id="bkCelebritySpotlight" aria-label="Featured celebrity spotlight"><span class="bk-glass-ad-kicker">CELEBRITY SPOTLIGHT</span><img id="bkCelebritySpotlightImage" src="https://placehold.co/480x640/25143f/ffffff?text=Bollywood+Spotlight" alt="Featured Bollywood celebrity" loading="lazy"><div class="bk-glass-ad-copy"><strong id="bkCelebritySpotlightTitle">Bollywood's leading stars</strong><small id="bkCelebritySpotlightText">Explore celebrity profiles and film highlights.</small></div><a class="bk-glass-ad-cta" id="bkCelebritySpotlightLink" href="https://en.wikipedia.org/wiki/Category:Indian_film_actors" target="_blank" rel="noopener noreferrer">VIEW PROFILE ↗</a><span class="bk-glass-ad-shine" aria-hidden="true"></span></aside>
 <section class="bk-section"><div class="bk-heading"><h2>Movie Reviews & Previews</h2><small>Editorial coverage</small></div><div class="bk-remote-grid" id="bkRemoteReviews"><div class="bk-remote-status">Loading review headlines...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Featured Stories</h2><small>Features & specials</small></div><div class="bk-remote-grid" id="bkRemoteFeatures"><div class="bk-remote-status">Loading featured stories...</div></div></section><section class="bk-section"><div class="bk-heading"><h2>Music Reviews</h2><small>Soundtracks & music coverage</small></div><div class="bk-remote-grid" id="bkRemoteMusic"><div class="bk-remote-status">Loading music reviews...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Daily Box Office Collections</h2><small>India • ₹ crore • Source: Bollywood Hungama</small></div><div class="bk-boxoffice-updated" id="bkBoxOfficeUpdated">Fetching latest source update...</div><div class="bk-remote-grid bk-boxoffice-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading daily box-office figures...</div></div></section>
@@ -1936,6 +1938,31 @@ function loadExternalModules(){
  loadRemoteCatalog("/api/movies?mode=upcoming","bkRemoteUpcoming",false);
  loadRemoteCatalog("/api/movies?mode=trending","bkRemoteTrendingMovies",false);
  loadRemoteCatalog("/api/people","bkRemotePeople",true);
+ loadGlassSpotlights();
+}
+async function loadGlassSpotlights(){
+ const movieBox=$("bkMovieSpotlight"),personBox=$("bkCelebritySpotlight");
+ try{
+  const data=await remoteGet("/api/movies?mode=trending");
+  const item=(data.results||[])[0];
+  if(item&&movieBox){
+   movieBox.href=remoteSafeUrl(item.link||item.sourceUrl);
+   $("bkMovieSpotlightTitle").textContent=item.title||"Trending Bollywood movie story";
+   $("bkMovieSpotlightText").textContent=(item.summary||"Read the latest Bollywood movie coverage.").slice(0,150);
+  }
+ }catch(error){if(movieBox)movieBox.href="https://www.bollywoodhungama.com/";}
+ try{
+  const data=await remoteGet("/api/people");
+  const person=(data.results||[]).find(function(item){return item.profile;})||(data.results||[])[0];
+  if(person&&personBox){
+   const photo=$("bkCelebritySpotlightImage");
+   if(photo&&person.profile){photo.src=remoteSafeUrl(person.profile);photo.alt=person.name+" celebrity portrait";}
+   $("bkCelebritySpotlightTitle").textContent=person.name||"Bollywood celebrity";
+   $("bkCelebritySpotlightText").textContent=(person.knownFor||[]).join(" • ")||"Indian film industry";
+   $("bkCelebritySpotlightLink").href=remoteSafeUrl(person.sourceUrl);
+  }
+ }catch(error){}
+}
  loadRemoteFeed("reviews","bkRemoteReviews",6);
  loadRemoteFeed("features","bkRemoteFeatures",6);
  loadRemoteFeed("music","bkRemoteMusic",6);
@@ -2385,6 +2412,68 @@ loadExternalModules();
  border:1px dashed #d9cbed!important;border-radius:12px!important;
  background:linear-gradient(120deg,#faf6ff,#fff6f8)!important;color:#796b91!important;
 }
+
+/* Shimmering glass promotional spotlights */
+#bollywood-khabrain .bk-glass-ad-section{padding:8px 0 28px!important}
+#bollywood-khabrain .bk-glass-ad{
+ position:relative;isolation:isolate;display:flex;overflow:hidden;box-sizing:border-box;
+ border:1px solid rgba(255,255,255,.55);border-radius:22px;
+ color:#fff!important;text-decoration:none!important;
+ background:linear-gradient(115deg,rgba(28,18,65,.94),rgba(91,44,128,.78) 48%,rgba(205,65,130,.78));
+ box-shadow:0 18px 42px rgba(55,29,92,.22),inset 0 1px 0 rgba(255,255,255,.55);
+ backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+#bollywood-khabrain .bk-glass-ad-horizontal{
+ min-height:174px;align-items:center;justify-content:space-between;gap:24px;padding:28px 34px;
+}
+#bollywood-khabrain .bk-glass-ad-kicker{
+ position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;
+ padding:7px 12px;border:1px solid rgba(255,255,255,.48);border-radius:999px;
+ background:rgba(255,255,255,.15);font-size:10px;font-weight:900;letter-spacing:1.8px;
+ color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);
+}
+#bollywood-khabrain .bk-glass-ad-copy{position:relative;z-index:2;display:flex;flex:1;flex-direction:column;gap:9px;min-width:0}
+#bollywood-khabrain .bk-glass-ad-copy strong{font-size:clamp(20px,3vw,32px);line-height:1.16;font-weight:950;color:#fff!important;text-shadow:0 2px 16px rgba(0,0,0,.24)}
+#bollywood-khabrain .bk-glass-ad-copy small{font-size:13px;line-height:1.55;color:rgba(255,255,255,.86)!important}
+#bollywood-khabrain .bk-glass-ad-cta{
+ position:relative;z-index:2;flex-shrink:0;padding:12px 17px;border:1px solid rgba(255,255,255,.58);
+ border-radius:999px;background:rgba(255,255,255,.18);color:#fff!important;font-size:10px;
+ font-weight:950;letter-spacing:1px;text-decoration:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);
+}
+#bollywood-khabrain .bk-glass-ad-vertical{
+ width:min(100%,310px);min-height:420px;margin:24px auto 30px;padding:17px;
+ flex-direction:column;align-items:stretch;gap:14px;
+ background:linear-gradient(155deg,rgba(28,18,65,.94),rgba(91,44,128,.82) 54%,rgba(205,65,130,.82));
+}
+#bollywood-khabrain .bk-glass-ad-vertical img{
+ position:relative;z-index:1;width:100%;height:235px;object-fit:cover;object-position:center 25%;
+ border:1px solid rgba(255,255,255,.5);border-radius:15px;background:rgba(255,255,255,.12);
+ box-shadow:0 12px 28px rgba(0,0,0,.22);
+}
+#bollywood-khabrain .bk-glass-ad-vertical .bk-glass-ad-copy strong{font-size:22px}
+#bollywood-khabrain .bk-glass-ad-vertical .bk-glass-ad-copy small{font-size:12px}
+#bollywood-khabrain .bk-glass-ad-vertical .bk-glass-ad-cta{text-align:center}
+#bollywood-khabrain .bk-glass-ad-shine{
+ position:absolute;z-index:1;top:-60%;left:-35%;width:28%;height:220%;
+ transform:rotate(24deg);pointer-events:none;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),rgba(255,255,255,.42),rgba(255,255,255,.08),transparent);
+ filter:blur(2px);animation:bkGlassShine 5.5s ease-in-out infinite;
+}
+#bollywood-khabrain .bk-glass-ad:before,#bollywood-khabrain .bk-glass-ad:after{
+ content:"";position:absolute;z-index:0;pointer-events:none;border-radius:50%;
+ background:radial-gradient(circle,rgba(255,255,255,.23),transparent 68%);
+}
+#bollywood-khabrain .bk-glass-ad:before{width:250px;height:250px;right:8%;top:-145px}
+#bollywood-khabrain .bk-glass-ad:after{width:180px;height:180px;left:12%;bottom:-125px}
+#bollywood-khabrain .bk-glass-ad:hover{transform:translateY(-3px);box-shadow:0 24px 48px rgba(55,29,92,.3),inset 0 1px 0 rgba(255,255,255,.65)}
+@keyframes bkGlassShine{0%,20%{left:-40%;opacity:0}35%{opacity:1}70%,100%{left:130%;opacity:0}}
+@media(max-width:650px){
+ #bollywood-khabrain .bk-glass-ad-horizontal{align-items:flex-start;flex-direction:column;gap:15px;padding:22px;min-height:0}
+ #bollywood-khabrain .bk-glass-ad-horizontal .bk-glass-ad-copy strong{font-size:23px}
+ #bollywood-khabrain .bk-glass-ad-vertical{width:min(100%,290px);min-height:0}
+}
+@media(prefers-reduced-motion:reduce){#bollywood-khabrain .bk-glass-ad-shine{animation:none!important}}
+
 @media(max-width:800px){
  #bollywood-khabrain{padding:0 16px 36px!important}
  #bollywood-khabrain .bk-nav{border-radius:0!important;margin:0 -16px!important}
