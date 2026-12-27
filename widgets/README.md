@@ -35,3 +35,14 @@ After deployment, replace API_BASE in the homepage script in index.html with you
 ## Limitations
 - No verified public live box-office figures API is configured; the box-office widget lists analysis headlines only.
 - RSS publication time is used for recency. There is no verified views-based trending, Celeb Meter or Film Meter ranking without a licensed analytics source.
+
+## Deploy directly from GitHub (no local setup)
+
+A GitHub Actions workflow is included at `.github/workflows/deploy-widgets.yml`. In the repository's **Settings → Secrets and variables → Actions**, add these repository secrets:
+
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token with permission to edit Workers and deploy scripts for the correct account.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID.
+
+Then open **Actions → Deploy Newzz4Bolly Widgets Worker → Run workflow**. Future pushes that change files under `widgets/` on `main` will also trigger deployment automatically.
+
+The workflow deploys only the separate `newzz4bolly-widgets` Worker. It does not deploy or modify the existing `newzz4bolly-ai-news` Worker. After the first successful deployment, verify `https://newzz4bolly-widgets.<your-workers-subdomain>.workers.dev/api/health` and update `API_BASE` in the Blogger theme if the actual Worker URL differs.
