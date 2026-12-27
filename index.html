@@ -1961,7 +1961,58 @@ initialLoad();
 loadExternalModules();
 })();
 </script>
-</div>]]></b:widget-setting>
+</div><style>
+/* NEW HOMEPAGE DESIGN: magazine-style Bollywood news portal */
+#bollywood-khabrain{max-width:1360px!important;padding:0 24px 48px!important;background:#fff!important;color:#202124!important;box-shadow:none!important}
+#bollywood-khabrain .bk-wrap{max-width:1310px!important}
+#bollywood-khabrain .bk-header{padding:26px 0 20px!important;border-bottom:1px solid #e7e7e7!important}
+#bollywood-khabrain .bk-logo{font-size:clamp(34px,4vw,48px)!important;font-weight:950!important;letter-spacing:-2.4px!important;text-transform:uppercase!important}
+#bollywood-khabrain .bk-logo span{color:#ed1c24!important}
+#bollywood-khabrain .bk-tagline{font-size:10px!important;letter-spacing:1.7px!important;font-weight:700!important}
+#bollywood-khabrain .bk-search{width:340px!important;border:1px solid #d6d6d6!important;border-radius:0!important;background:#f7f7f7!important}
+#bollywood-khabrain .bk-search button{background:#ed1c24!important}
+#bollywood-khabrain .bk-nav{margin:0 -24px!important;padding:0 24px!important;background:#161616!important;border:0!important;border-bottom:4px solid #ed1c24!important;gap:0!important}
+#bollywood-khabrain .bk-nav a{border-radius:0!important;padding:15px 18px!important;color:#fff!important;font-size:11px!important;text-transform:uppercase!important;font-weight:800!important}
+#bollywood-khabrain .bk-nav a:hover,#bollywood-khabrain .bk-nav a.active{background:#ed1c24!important}
+#bollywood-khabrain .bk-breaking{margin:0 -24px!important;padding:12px 24px!important;background:#f2f2f2!important;border-bottom:1px solid #ddd!important}
+#bollywood-khabrain .bk-breaking strong{border-radius:0!important;background:#ed1c24!important}
+#bollywood-khabrain .bk-section{padding:30px 0!important}
+#bollywood-khabrain .bk-heading{border-bottom:2px solid #171717!important;padding-bottom:12px!important;margin-bottom:20px!important}
+#bollywood-khabrain .bk-heading h2{font-size:23px!important;font-weight:900!important;text-transform:uppercase!important;letter-spacing:-.5px!important}
+#bollywood-khabrain .bk-heading h2:before{display:none!important}
+#bollywood-khabrain .bk-heading small{color:#ed1c24!important;font-weight:800!important}
+#bollywood-khabrain .bk-hero{grid-template-columns:minmax(0,2fr) minmax(280px,1fr)!important;gap:20px!important}
+#bollywood-khabrain .bk-feature{min-height:480px!important;border:0!important;border-radius:0!important;background:#222!important}
+#bollywood-khabrain .bk-feature img{min-height:480px!important}
+#bollywood-khabrain .bk-overlay{background:linear-gradient(0deg,rgba(0,0,0,.95),rgba(0,0,0,.05) 80%)!important}
+#bollywood-khabrain .bk-feature-info{padding:30px!important}
+#bollywood-khabrains .bk-feature h2{font-size:clamp(27px,3.4vw,43px)!important;line-height:1.15!important;font-weight:900!important}
+#bollywood-khabrain .bk-label{border-radius:0!important;background:#ed1c24!important}
+#bollywood-khabrain .bk-side{gap:20px!important}
+#bollywood-khabrain .bk-side-card{min-height:230px!important;border:0!important;border-radius:0!important;background:#222!important}
+#bollywood-khabrain .bk-side-card h3{font-size:20px!important;font-weight:900!important}
+#bollywood-khabrain .bk-categories{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0!important;border:1px solid #e5e5e5!important}
+#bollywood-khabrain .bk-category{border:0!important;border-right:1px solid #e5e5e5!important;border-radius:0!important;background:#fff!important;padding:19px 5px!important;font-size:11px!important;text-transform:uppercase!important}
+#bollywood-khabrain .bk-category i{font-size:26px!important}
+#bollywood-khabrain .bk-category:hover{background:#f7f7f7!important;color:#ed1c24!important;transform:none!important}
+#bollywood-khabrain .bk-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:22px!important}
+#bollywood-khabrain .bk-card{border:0!important;border-radius:0!important;background:#fff!important;border-bottom:1px solid #e4e4e4!important}
+#bollywood-khabrain .bk-card:hover{transform:none!important;box-shadow:none!important}
+#bollywood-khabrain .bk-thumb{aspect-ratio:16/9!important;background:#eee!important}
+#bollywood-khabrain .bk-body{padding:14px 0 18px!important}
+#bollywood-khabrain .bk-card h3{font-size:18px!important;line-height:1.35!important;font-weight:900!important}
+#bollywood-khabrain .bk-read{color:#ed1c24!important;text-transform:uppercase!important;font-size:10px!important;letter-spacing:.5px!important}
+#bollywood-khabrain .bk-remote-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:18px!important}
+#bollywood-khabrain .bk-remote-card{border:0!important;border-bottom:1px solid #e5e5e5!important;border-radius:0!important;background:#fff!important}
+#bollywood-khabrain .bk-remote-card h3{font-size:15px!important;font-weight:850!important;line-height:1.4!important}
+#bollywood-khabrain .bk-gallery{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px!important}
+#bollywood-khabrain .bk-gallery a{border-radius:0!important}
+#bollywood-khabrain .bk-more{border-radius:0!important;background:#171717!important;text-transform:uppercase!important}
+#bollywood-khabrain .bk-more:hover{background:#ed1c24!important}
+@media(max-width:850px){#bollywood-khabrain .bk-hero{grid-template-columns:1fr!important}#bollywood-khabrain .bk-side{grid-template-columns:1fr 1fr!important;grid-template-rows:none!important}#bollywood-khabrain .bk-remote-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#bollywood-khabrain .bk-gallery{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:560px){#bollywood-khabrain{padding:0 12px 30px!important}#bollywood-khabrain .bk-header{flex-direction:column!important;align-items:flex-start!important;gap:15px!important}#bollywood-khabrain .bk-logo{font-size:34px!important}#bollywood-khabrain .bk-search{width:100%!important}#bollywood-khabrain .bk-nav,#bollywood-khabrain .bk-breaking{margin-left:-12px!important;margin-right:-12px!important;padding-left:12px!important;padding-right:12px!important}#bollywood-khabrain .bk-feature,#bollywood-khabrain .bk-feature img{min-height:320px!important}#bollywood-khabrain .bk-side-card{min-height:165px!important}#bollywood-khabrain .bk-side-card h3{font-size:14px!important}#bollywood-khabrain .bk-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}#bollywood-khabrain .bk-card h3{font-size:14px!important}#bollywood-khabrain .bk-remote-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#bollywood-khabrain .bk-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}#bollywood-khabrain .bk-section{padding:22px 0!important}}
+</style>
+]]></b:widget-setting>
           </b:widget-settings>
           <b:includable id='main'>
   <!-- only display title if it's non-empty -->
