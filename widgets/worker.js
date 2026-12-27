@@ -89,6 +89,34 @@ async function tmdb(path, env) {
 function imageUrl(path, size) {
   return path ? "https://image.tmdb.org/t/p/" + (size || "w500") + path : "";
 }
+
+function cleanHtmlText(value) {
+  return String(value || "").replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\s+/g," ").trim();
+}
+function parseBoxOfficeHtml(html) {
+  const rows=html.match(/<tr\b[\s\S]*?<\/tr>/gi)||[], results=[];
+  for(const row of rows){
+    const cells=(row.match(/<t[dh]\b[\s\S]*?<\/t[dh]>/gi)||[]).map(cleanHtmlText);
+    if(cells.length<3)continue;
+    const di=cells.findIndex(v=>/^(?:Date\s*)?\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2}$/i.test(v));
+    if(di<0)continue;
+    const movie=cells[di+1]||"", raw=cells[di+2]||"", amount=raw.replace(/,/g,"").match(/(\d+(?:\.\d+)?)/);
+    if(!movie||!amount)continue;
+    const d=new Date(cells[di].replace(/^Date\s*/i,"").trim()+" 12:00:00 GMT+0530");
+    if(isNaN(d.getTime()))continue;
+    results.push({date:d.toISOString().slice(0,10),movie:movie,collectionCr:Number(amount[1]),status:/live/i.test(raw)?"Live estimate":"Reported",source:"Bollywood Hungama",sourceUrl:"https://www.bollywoodhungama.com/box-office-collections/daily/"});
+  }
+  return results.slice(0,30);
+}
+async function fetchBoxOffice(){
+  const sourceUrl="https://www.bollywoodhungama.com/box-office-collections/daily/";
+  const response=await fetch(sourceUrl,{headers:{"User-Agent":"Mozilla/5.0 (compatible; Newzz4Bolly/1.0; +https://newzz4bolly.blogspot.com)","Accept":"text/html,application/xhtml+xml"},cf:{cacheTtl:900,cacheEverything:true}});
+  if(!response.ok)throw new Error("Bollywood Hungama box-office page returned HTTP "+response.status);
+  const items=parseBoxOfficeHtml(await response.text());
+  if(!items.length)throw new Error("No collection rows could be read from the source page. Please use the source link.");
+  return {region:"India",currency:"INR",unit:"crore",updatedAt:new Date().toISOString(),source:"Bollywood Hungama",sourceUrl:sourceUrl,note:"Figures are reproduced from the source and may be revised; LIVE values are estimates, not audited final totals.",count:items.length,items:items};
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin") || "";
@@ -100,7 +128,7 @@ async function handle(request, env) {
         rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: Boolean(env.YOUTUBE_API_KEY)
       } }, 200, origin);
     }
-    if (url.pathname === "/api/feeds") {
+    if (url.pathname === "/api/boxoffice") {\n      const data = await fetchBoxOffice();\n      return json(data, 200, origin);\n    }\n    if (url.pathname === "/api/feeds") {
       const type = (url.searchParams.get("type") || "news").toLowerCase();
       const items = await fetchFeed(type);
       return json({ type: type, count: items.length, items: items }, 200, origin);
