@@ -68,15 +68,71 @@ function parseFeed(xml, type) {
     };
   }).filter(Boolean);
 }
+function feedCandidates(type) {
+  const google = function (q, region) {
+    const r = region || "IN";
+    return "https://news.google.com/rss/search?q=" + encodeURIComponent(q) +
+      "&hl=en-" + r + "&gl=" + r + "&ceid=" + r + ":en";
+  };
+  if (type === "ott") return [
+    FEEDS.ott,
+    google("Bollywood OTT streaming Netflix Prime Video JioHotstar web series", "IN"),
+    google("Indian streaming releases Bollywood films series", "GB"),
+    google("Netflix India Prime Video JioHotstar Indian series", "US"),
+    FEEDS.news,
+    FEEDS.features
+  ];
+  if (type === "news") return [
+    FEEDS.news,
+    FEEDS.features,
+    google("Bollywood film industry latest news actors films", "IN"),
+    google("Hindi cinema Bollywood latest news", "GB"),
+    FEEDS.reviews,
+    FEEDS.previews
+  ];
+  return [FEEDS[type]].filter(Boolean);
+}
 async function fetchFeed(type) {
-  const source = FEEDS[type];
-  if (!source) throw new Error("Unknown feed category");
-  const response = await fetch(source, {
-    headers: { "User-Agent": "Newzz4Bolly-FeedReader/1.0 (+https://newzz4bolly.blogspot.com)" },
-    cf: { cacheTtl: 600, cacheEverything: true }
-  });
-  if (!response.ok) throw new Error("Source feed returned HTTP " + response.status);
-  return parseFeed(await response.text(), type).slice(0, 30);
+  if (!FEEDS[type]) throw new Error("Unknown feed category");
+  const candidates = feedCandidates(type);
+  const errors = [];
+  const headers = {
+    "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly-FeedReader/2.0; +https://newzz4bolly.blogspot.com)",
+    "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml, */*"
+  };
+  for (let i = 0; i < candidates.length; i++) {
+    const source = candidates[i];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch(source, {
+          headers: headers,
+          cf: { cacheTtl: 900, cacheEverything: true }
+        });
+        if (!response.ok) {
+          errors.push(new URL(source).hostname + " HTTP " + response.status);
+          // A rate limit or server outage should move to another independent feed.
+          if (response.status === 429 || response.status >= 500) break;
+          break;
+        }
+        const items = parseFeed(await response.text(), type);
+        if (!items.length) {
+          errors.push(new URL(source).hostname + " returned an empty/unreadable feed");
+          break;
+        }
+        const host = new URL(source).hostname.replace(/^www\\./, "");
+        return items.map(function(item) {
+          item.source = host.indexOf("google.com") >= 0 ? "Google News" :
+            (host.indexOf("bollywoodhungama.com") >= 0 ? "Bollywood Hungama" : host);
+          return item;
+        }).slice(0, 30);
+      } catch (error) {
+        errors.push(error && error.message ? error.message : "Feed request failed");
+      }
+      if (attempt === 0) await new Promise(function(resolve) { setTimeout(resolve, 350); });
+    }
+  }
+  throw new Error("All " + type + " news sources are temporarily unavailable. Last checks: " +
+    errors.slice(0, 4).join("; "));
 }
 async function tmdb(path, env) {
   if (!env.TMDB_API_KEY) throw new Error("TMDB_API_KEY is not configured");
