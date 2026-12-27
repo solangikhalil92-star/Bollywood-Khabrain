@@ -1174,6 +1174,27 @@ html .mobile .mobile-date-outer {
   grid-template-columns:repeat(2,1fr);
  }
 }
+
+/* REMOTE ENTERTAINMENT MODULES */
+#bollywood-khabrain .bk-remote-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#bollywood-khabrain .bk-remote-card{min-width:0;padding:14px;border:1px solid var(--bk-line);border-radius:10px;background:rgba(128,128,128,.035)}
+#bollywood-khabrain .bk-remote-card h3{font-size:14px;line-height:1.45;margin:0 0 8px}
+#bollywood-khabrain .bk-remote-card h3 a{color:inherit;text-decoration:none}
+#bollywood-khabrain .bk-remote-card p{font-size:12px;line-height:1.55;opacity:.76;margin:0 0 9px}
+#bollywood-khabrain .bk-remote-meta{font-size:10px;opacity:.6}
+#bollywood-khabrain .bk-remote-poster{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:7px;margin-bottom:9px;background:rgba(128,128,128,.12)}
+#bollywood-khabrain .bk-remote-person{display:flex;gap:11px;align-items:center}
+#bollywood-khabrain .bk-remote-person img{width:64px;height:76px;object-fit:cover;border-radius:7px}
+#bollywood-khabrain .bk-remote-person strong{font-size:12px}
+#bollywood-khabrain .bk-remote-person small{display:block;font-size:10px;opacity:.65;margin-top:5px}
+#bollywood-khabrain .bk-remote-status{grid-column:1/-1;padding:14px;border:1px dashed var(--bk-line);border-radius:9px;font-size:12px;opacity:.7}
+#bollywood-khabrain .bk-periods{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+#bollywood-khabrain .bk-periods button{border:1px solid var(--bk-line);border-radius:20px;padding:7px 12px;background:transparent;color:inherit;cursor:pointer;font-size:11px}
+#bollywood-khabrain .bk-periods button.active{background:var(--bk-red);color:#fff;border-color:var(--bk-red)}
+#bollywood-khabrain .bk-remote-video img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:7px;margin-bottom:8px}
+@media(max-width:760px){#bollywood-khabrain .bk-remote-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#bollywood-khabrain .bk-remote-grid{grid-template-columns:1fr}}
+
 </style>
 
 <div class="bk-wrap">
@@ -1292,6 +1313,22 @@ html .mobile .mobile-date-outer {
  </div>
 </section>
 
+<!-- EXTERNAL ENTERTAINMENT DATA -->
+<section class="bk-section">
+ <div class="bk-heading"><h2>Trending Bollywood Stories</h2><small>Recent publisher updates</small></div>
+ <div class="bk-periods" id="bkTrendPeriods">
+  <button type="button" data-period="live">LIVE</button><button type="button" data-period="12h">12 HOURS</button><button type="button" data-period="24h" class="active">24 HOURS</button><button type="button" data-period="3d">3 DAYS</button>
+ </div>
+ <div class="bk-remote-grid" id="bkRemoteTrending"><div class="bk-remote-status">Connect the widgets API to load recent headlines.</div></div>
+</section>
+<section class="bk-section"><div class="bk-heading"><h2>Upcoming Movie Releases</h2><small>Release date feed</small></div><div class="bk-remote-grid" id="bkRemoteReleases"><div class="bk-remote-status">Release calendar loads from the configured RSS feed.</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Movie Meter</h2><small>Popular Hindi cinema • TMDB</small></div><div class="bk-remote-grid" id="bkRemoteMovies"><div class="bk-remote-status">Configure the TMDB API key to load movie posters and ratings.</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Celeb Meter</h2><small>Popular acting profiles • TMDB</small></div><div class="bk-remote-grid" id="bkRemotePeople"><div class="bk-remote-status">Configure the TMDB API key to load celebrity profiles.</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Movie Reviews & Previews</h2><small>Editorial coverage</small></div><div class="bk-remote-grid" id="bkRemoteReviews"><div class="bk-remote-status">Loading review headlines...</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Featured Stories</h2><small>Features & specials</small></div><div class="bk-remote-grid" id="bkRemoteFeatures"><div class="bk-remote-status">Loading featured stories...</div></div></section><section class="bk-section"><div class="bk-heading"><h2>Music Reviews</h2><small>Soundtracks & music coverage</small></div><div class="bk-remote-grid" id="bkRemoteMusic"><div class="bk-remote-status">Loading music reviews...</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Box Office Analysis</h2><small>Editorial analysis • not live collection figures</small></div><div class="bk-remote-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading box-office analysis headlines...</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Latest Movie Trailers</h2><small>YouTube search results</small></div><div class="bk-remote-grid" id="bkRemoteVideos"><div class="bk-remote-status">Optional YouTube API connection required.</div></div><p class="bk-remote-meta">This product uses the TMDB API but is not endorsed or certified by TMDB. News headlines link to their original publisher.</p></section>
+
 </div>
 
 <script>
@@ -1302,6 +1339,7 @@ html .mobile .mobile-date-outer {
 const BLOG="https://newzz4bolly.blogspot.com";
 const FEED=BLOG+"/feeds/posts/default";
 const PAGE_SIZE=30;
+const API_BASE="https://newzz4bolly-widgets.YOUR_SUBDOMAIN.workers.dev";
 const $=id=>document.getElementById(id);
 
 let posts=[];
@@ -1619,6 +1657,86 @@ function loadFeed(start){
  });
 }
 
+/* REMOTE DATA WIDGETS */
+function remoteEscape(value){
+ return String(value||"").replace(/[&<>"']/g,function(ch){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+ });
+}
+async function remoteGet(path){
+ if(API_BASE.indexOf("YOUR_SUBDOMAIN")!==-1)throw new Error("Set API_BASE after deploying the widgets Worker.");
+ const response=await fetch(API_BASE+path,{headers:{"Accept":"application/json"}});
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"Remote data request failed");
+ return data;
+}
+function remoteCard(item){
+ const title=remoteEscape(item.title);
+ const href=remoteEscape(item.link||item.sourceUrl||"#");
+ const summary=remoteEscape(item.summary||item.overview||"");
+ const date=item.publishedAt||item.releaseDate||"";
+ const when=date?new Date(date).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"";
+ const poster=item.poster?'<img class="bk-remote-poster" loading="lazy" src="'+remoteEscape(item.poster)+'" alt="'+title+' poster">':"";
+ const rating=item.rating!==null&&item.rating!==undefined?'<span>★ '+remoteEscape(Number(item.rating).toFixed(1))+'</span>':"";
+ return '<article class="bk-remote-card">'+poster+'<h3><a href="'+href+'" target="_blank" rel="noopener noreferrer">'+title+'</a></h3><p>'+summary+'</p><div class="bk-remote-meta">'+when+' '+rating+'</div></article>';
+}
+async function loadRemoteFeed(type,target,limit){
+ const el=$(target);if(!el)return;
+ try{
+  const data=await remoteGet("/api/feeds?type="+encodeURIComponent(type));
+  const items=(data.items||[]).slice(0,limit||6);
+  el.innerHTML=items.length?items.map(remoteCard).join(""):'<div class="bk-remote-status">No feed items available right now.</div>';
+ }catch(error){el.innerHTML='<div class="bk-remote-status">'+remoteEscape(error.message)+'</div>';}
+}
+async function loadRemoteTrending(period){
+ const el=$("bkRemoteTrending");if(!el)return;
+ try{
+  const data=await remoteGet("/api/trending?period="+encodeURIComponent(period));
+  el.innerHTML=(data.items||[]).length?data.items.slice(0,9).map(remoteCard).join(""):'<div class="bk-remote-status">No stories in this period. Try a wider period.</div>';
+ }catch(error){el.innerHTML='<div class="bk-remote-status">'+remoteEscape(error.message)+'</div>';}
+}
+async function loadRemoteCatalog(path,target,personMode){
+ const el=$(target);if(!el)return;
+ try{
+  const data=await remoteGet(path);
+  const items=data.results||[];
+  if(!items.length){el.innerHTML='<div class="bk-remote-status">No results returned.</div>';return;}
+  el.innerHTML=items.slice(0,9).map(function(item){
+   if(personMode){
+    const photo=item.profile?'<img loading="lazy" src="'+remoteEscape(item.profile)+'" alt="'+remoteEscape(item.name)+'">':'';
+    return '<article class="bk-remote-card"><a class="bk-remote-person" href="'+remoteEscape(item.sourceUrl)+'" target="_blank" rel="noopener">'+photo+'<span><strong>'+remoteEscape(item.name)+'</strong><small>'+remoteEscape((item.knownFor||[]).join(" • "))+'</small></span></a></article>';
+   }
+   return remoteCard(item);
+  }).join("");
+ }catch(error){el.innerHTML='<div class="bk-remote-status">'+remoteEscape(error.message)+'</div>';}
+}
+async function loadRemoteVideos(){
+ const el=$("bkRemoteVideos");if(!el)return;
+ try{
+  const data=await remoteGet("/api/videos");
+  el.innerHTML=(data.results||[]).length?data.results.slice(0,6).map(function(v){
+   return '<article class="bk-remote-card bk-remote-video"><a href="'+remoteEscape(v.videoUrl)+'" target="_blank" rel="noopener"><img loading="lazy" src="'+remoteEscape(v.thumbnail)+'" alt="'+remoteEscape(v.title)+' thumbnail"><h3>'+remoteEscape(v.title)+'</h3></a><div class="bk-remote-meta">'+remoteEscape(v.channel)+'</div></article>';
+  }).join(""):'<div class="bk-remote-status">No videos available.</div>';
+ }catch(error){el.innerHTML='<div class="bk-remote-status">'+remoteEscape(error.message)+'</div>';}
+}
+function loadExternalModules(){
+ loadRemoteTrending("24h");
+ loadRemoteFeed("releases","bkRemoteReleases",6);
+ loadRemoteCatalog("/api/movies?mode=popular","bkRemoteMovies",false);
+ loadRemoteCatalog("/api/people","bkRemotePeople",true);
+ loadRemoteFeed("reviews","bkRemoteReviews",6);
+ loadRemoteFeed("features","bkRemoteFeatures",6);
+ loadRemoteFeed("music","bkRemoteMusic",6);
+ loadRemoteFeed("boxoffice","bkRemoteBoxOffice",6);
+ loadRemoteVideos();
+ const periods=$("bkTrendPeriods");
+ if(periods)periods.addEventListener("click",function(event){
+  const button=event.target.closest("button[data-period]");if(!button)return;
+  periods.querySelectorAll("button").forEach(function(b){b.classList.remove("active");});
+  button.classList.add("active");loadRemoteTrending(button.dataset.period);
+ });
+}
+
 /* INITIAL LOAD */
 async function initialLoad(){
  try{
@@ -1722,6 +1840,7 @@ $("bkLoadMore").addEventListener("click",async()=>{
 });
 
 initialLoad();
+loadExternalModules();
 })();
 </script>
 </div>]]></b:widget-setting>

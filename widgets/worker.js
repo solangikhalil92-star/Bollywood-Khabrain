@@ -1,0 +1,170 @@
+const FEEDS = {
+  news: "https://www.bollywoodhungama.com/rss/news.xml",
+  features: "https://www.bollywoodhungama.com/rss/features.xml",
+  reviews: "https://www.bollywoodhungama.com/rss/movie-review.xml",
+  previews: "https://www.bollywoodhungama.com/rss/movie-preview.xml",
+  music: "https://www.bollywoodhungama.com/rss/music-review.xml",
+  releases: "https://www.bollywoodhungama.com/rss/movie-release-date.xml",
+  boxoffice: "https://www.bollywoodhungama.com/rss/news-bo-special-analysis.xml"
+};
+const ALLOWED_ORIGIN = "https://newzz4bolly.blogspot.com";
+const TMDB_BASE = "https://api.themoviedb.org/3";
+
+function cors(origin) {
+  return {
+    "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Vary": "Origin"
+  };
+}
+function json(data, status, origin) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: Object.assign({
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "public, max-age=300, s-maxage=600"
+    }, cors(origin))
+  });
+}
+function decodeXml(value) {
+  return String(value || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&#(\d+);/g, function (_, n) { return String.fromCharCode(Number(n)); })
+    .replace(/&#x([0-9a-f]+);/gi, function (_, n) { return String.fromCharCode(parseInt(n, 16)); })
+    .replace(/\s+/g, " ").trim();
+}
+function tagValue(xml, name) {
+  const re = new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "i");
+  const match = xml.match(re);
+  return match ? decodeXml(match[1]) : "";
+}
+function attrValue(xml, name) {
+  const re = new RegExp("\\b" + name + "\\s*=\\s*['\"]([^'\"]+)['\"]", "i");
+  const match = xml.match(re);
+  return match ? match[1] : "";
+}
+function parseFeed(xml, type) {
+  const blocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)\s*>/gi) || [];
+  return blocks.map(function (block) {
+    const title = tagValue(block, "title");
+    let link = tagValue(block, "link");
+    if (!link) link = attrValue((block.match(/<(?:[\w.-]+:)?link\b[^>]*>/i) || [""])[0], "href");
+    const description = tagValue(block, "description") || tagValue(block, "summary") || tagValue(block, "encoded");
+    const pubDate = tagValue(block, "pubDate") || tagValue(block, "published") || tagValue(block, "updated") || tagValue(block, "date");
+    const date = pubDate ? new Date(pubDate) : null;
+    if (!title || !/^https?:\/\//i.test(link)) return null;
+    return {
+      title: title.slice(0, 240), link: link,
+      summary: decodeXml(description).slice(0, 280),
+      publishedAt: date && !isNaN(date.getTime()) ? date.toISOString() : null,
+      category: type, source: "Bollywood Hungama"
+    };
+  }).filter(Boolean);
+}
+async function fetchFeed(type) {
+  const source = FEEDS[type];
+  if (!source) throw new Error("Unknown feed category");
+  const response = await fetch(source, {
+    headers: { "User-Agent": "Newzz4Bolly-FeedReader/1.0 (+https://newzz4bolly.blogspot.com)" },
+    cf: { cacheTtl: 600, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error("Source feed returned HTTP " + response.status);
+  return parseFeed(await response.text(), type).slice(0, 30);
+}
+async function tmdb(path, env) {
+  if (!env.TMDB_API_KEY) throw new Error("TMDB_API_KEY is not configured");
+  const url = new URL(TMDB_BASE + path);
+  url.searchParams.set("api_key", env.TMDB_API_KEY);
+  const response = await fetch(url.toString(), { cf: { cacheTtl: 1800 } });
+  if (!response.ok) throw new Error("TMDB returned HTTP " + response.status);
+  return response.json();
+}
+function imageUrl(path, size) {
+  return path ? "https://image.tmdb.org/t/p/" + (size || "w500") + path : "";
+}
+async function handle(request, env) {
+  const url = new URL(request.url);
+  const origin = request.headers.get("Origin") || "";
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, origin);
+  try {
+    if (url.pathname === "/api/health") {
+      return json({ ok: true, service: "Newzz4Bolly Widgets API", features: {
+        rssFeeds: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: Boolean(env.YOUTUBE_API_KEY)
+      } }, 200, origin);
+    }
+    if (url.pathname === "/api/feeds") {
+      const type = (url.searchParams.get("type") || "news").toLowerCase();
+      const items = await fetchFeed(type);
+      return json({ type: type, count: items.length, items: items }, 200, origin);
+    }
+    if (url.pathname === "/api/trending") {
+      const period = (url.searchParams.get("period") || "24h").toLowerCase();
+      const hours = period === "live" ? 3 : period === "12h" ? 12 : period === "3d" ? 72 : 24;
+      const items = (await fetchFeed("news")).filter(function (item) {
+        return item.publishedAt && new Date(item.publishedAt).getTime() >= Date.now() - hours * 3600000;
+      });
+      return json({ period: period, basis: "recent publication time; not page-view popularity", count: items.length, items: items.slice(0, 12) }, 200, origin);
+    }
+    if (url.pathname === "/api/movies") {
+      const mode = (url.searchParams.get("mode") || "popular").toLowerCase();
+      let data;
+      if (mode === "upcoming") data = await tmdb("/movie/upcoming?region=IN&language=en-US&page=1", env);
+      else if (mode === "trending") data = await tmdb("/trending/movie/week?language=en-US", env);
+      else data = await tmdb("/discover/movie?with_original_language=hi&region=IN&sort_by=popularity.desc&include_adult=false&language=en-US&page=1", env);
+      const results = (data.results || []).filter(function (item) {
+        return mode !== "upcoming" || item.original_language === "hi";
+      }).slice(0, 12).map(function (item) {
+        return {
+          id: item.id, title: item.title || item.name || "", overview: item.overview || "",
+          releaseDate: item.release_date || "", rating: item.vote_average || null,
+          popularity: item.popularity || null, poster: imageUrl(item.poster_path, "w500"),
+          backdrop: imageUrl(item.backdrop_path, "w1280"), source: "TMDB",
+          sourceUrl: "https://www.themoviedb.org/movie/" + item.id
+        };
+      });
+      return json({ mode: mode, attribution: "Movie data and images supplied by TMDB. See themoviedb.org.", results: results }, 200, origin);
+    }
+    if (url.pathname === "/api/people") {
+      const data = await tmdb("/person/popular?language=en-US&page=1", env);
+      const results = (data.results || []).filter(function (person) {
+        return person.known_for_department === "Acting" && (person.known_for || []).some(function (work) { return work.original_language === "hi"; });
+      }).slice(0, 12).map(function (person) {
+        return {
+          id: person.id, name: person.name,
+          knownFor: (person.known_for || []).map(function (work) { return work.title || work.name || ""; }).filter(Boolean).slice(0, 3),
+          popularity: person.popularity || null, profile: imageUrl(person.profile_path, "w342"),
+          source: "TMDB", sourceUrl: "https://www.themoviedb.org/person/" + person.id
+        };
+      });
+      return json({ attribution: "Celebrity profile data and images supplied by TMDB. See themoviedb.org.", results: results }, 200, origin);
+    }
+    if (url.pathname === "/api/videos") {
+      if (!env.YOUTUBE_API_KEY) return json({ error: "YOUTUBE_API_KEY is not configured", results: [] }, 503, origin);
+      const yt = new URL("https://www.googleapis.com/youtube/v3/search");
+      yt.searchParams.set("part", "snippet"); yt.searchParams.set("type", "video");
+      yt.searchParams.set("maxResults", "8"); yt.searchParams.set("q", "Bollywood official movie trailer");
+      yt.searchParams.set("key", env.YOUTUBE_API_KEY);
+      const response = await fetch(yt.toString(), { cf: { cacheTtl: 1800 } });
+      if (!response.ok) throw new Error("YouTube API returned HTTP " + response.status);
+      const data = await response.json();
+      const results = (data.items || []).map(function (item) {
+        return {
+          title: item.snippet.title, channel: item.snippet.channelTitle,
+          thumbnail: item.snippet.thumbnails && item.snippet.thumbnails.medium ? item.snippet.thumbnails.medium.url : "",
+          videoUrl: "https://www.youtube.com/watch?v=" + item.id.videoId
+        };
+      });
+      return json({ results: results }, 200, origin);
+    }
+    return json({ error: "Not found" }, 404, origin);
+  } catch (error) {
+    return json({ error: error && error.message ? error.message : "Unexpected API error" }, 502, origin);
+  }
+}
+export default { fetch: handle };

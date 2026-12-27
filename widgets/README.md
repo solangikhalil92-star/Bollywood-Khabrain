@@ -1,0 +1,37 @@
+# Newzz4Bolly widgets API
+
+Separate read-only Cloudflare Worker for Blogger homepage widgets. It does not replace the Blogger XML theme or the article-publisher workflow.
+
+## Endpoints
+- GET /api/health — configuration status.
+- GET /api/feeds?type=news|features|reviews|previews|music|releases|boxoffice — short headline metadata and links from public Bollywood Hungama RSS feeds.
+- GET /api/trending?period=live|12h|24h|3d — recent headlines filtered by publication time. This is a recency list, not a page-view popularity ranking.
+- GET /api/movies?mode=popular|upcoming|trending — movie metadata, ratings and posters from TMDB.
+- GET /api/people — popular acting profiles from TMDB.
+- GET /api/videos — YouTube trailer search (optional).
+
+RSS cards link to the original publisher and do not republish full articles. The box-office RSS feed contains editorial analysis, not verified live collection amounts. No collection figures are fabricated.
+
+## Deploy
+From the widgets directory:
+```powershell
+npx.cmd wrangler deploy
+npx.cmd wrangler secret put TMDB_API_KEY
+```
+The TMDB key is required for movie and celebrity cards. Optional YouTube key:
+```powershell
+npx.cmd wrangler secret put YOUTUBE_API_KEY
+```
+Never place keys in index.html, wrangler.toml or GitHub.
+
+After deployment, replace API_BASE in the homepage script in index.html with your exact Worker URL, for example https://newzz4bolly-widgets.YOUR-SUBDOMAIN.workers.dev. Upload the updated XML theme to Blogger if your blog does not automatically use this repository file.
+
+## Rights and attribution
+- RSS is used for headline discovery and source links only. Respect the publisher's terms; do not copy full articles or reuse copyrighted photos without permission.
+- TMDB data and images are subject to TMDB terms and attribution requirements. The homepage displays TMDB attribution.
+- YouTube results link to YouTube; use the official player/embed and follow each video's embedding settings.
+- The existing gallery continues to use images from your own Blogger posts.
+
+## Limitations
+- No verified public live box-office figures API is configured; the box-office widget lists analysis headlines only.
+- RSS publication time is used for recency. There is no verified views-based trending, Celeb Meter or Film Meter ranking without a licensed analytics source.
