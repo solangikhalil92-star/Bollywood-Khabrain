@@ -6,7 +6,8 @@ const FEEDS = {
   music: "https://www.bollywoodhungama.com/rss/music-review.xml",
   releases: "https://www.bollywoodhungama.com/rss/movie-release-date.xml",
   boxoffice: "https://www.bollywoodhungama.com/rss/news-bo-special-analysis.xml",
-  ott: "https://news.google.com/rss/search?q=Bollywood+OTT+Netflix+Prime+Video+JioHotstar+web+series&hl=en-IN&gl=IN&ceid=IN:en"
+  ott: "https://news.google.com/rss/search?q=Bollywood+OTT+Netflix+Prime+Video+JioHotstar+web+series&hl=en-IN&gl=IN&ceid=IN:en",
+  celebs: "https://news.google.com/rss/search?q=Bollywood+actors+actresses+celebrity+news&hl=en-IN&gl=IN&ceid=IN:en"
 };
 const ALLOWED_ORIGIN = "https://newzz4bolly.blogspot.com";
 const TMDB_BASE = "https://api.themoviedb.org/3";
