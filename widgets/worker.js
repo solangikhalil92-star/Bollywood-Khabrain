@@ -1,11 +1,11 @@
 const FEEDS = {
-  news: "https://www.bollywoodhungama.com/rss/news.xml",
-  features: "https://www.bollywoodhungama.com/rss/features.xml",
-  reviews: "https://www.bollywoodhungama.com/rss/movie-review.xml",
-  previews: "https://www.bollywoodhungama.com/rss/movie-preview.xml",
-  music: "https://www.bollywoodhungama.com/rss/music-review.xml",
-  releases: "https://www.bollywoodhungama.com/rss/movie-release-date.xml",
-  boxoffice: "https://www.bollywoodhungama.com/rss/news-bo-special-analysis.xml",
+  news: "https://news.google.com/rss/search?q=Bollywood+film+industry+latest+news&hl=en-IN&gl=IN&ceid=IN:en",
+  features: "https://news.google.com/rss/search?q=Bollywood+celebrity+features+interviews&hl=en-IN&gl=IN&ceid=IN:en",
+  reviews: "https://news.google.com/rss/search?q=Hindi+film+movie+reviews&hl=en-IN&gl=IN&ceid=IN:en",
+  previews: "https://news.google.com/rss/search?q=Bollywood+movie+trailers+teasers+first+look&hl=en-IN&gl=IN&ceid=IN:en",
+  music: "https://news.google.com/rss/search?q=Bollywood+film+music+songs+reviews&hl=en-IN&gl=IN&ceid=IN:en",
+  releases: "https://news.google.com/rss/search?q=Bollywood+Hindi+movie+release+dates+upcoming&hl=en-IN&gl=IN&ceid=IN:en",
+  boxoffice: "https://news.google.com/rss/search?q=Bollywood+India+box+office+collection+trade+reports&hl=en-IN&gl=IN&ceid=IN:en",
   ott: "https://news.google.com/rss/search?q=Bollywood+OTT+Netflix+Prime+Video+JioHotstar+web+series&hl=en-IN&gl=IN&ceid=IN:en",
   celebs: "https://news.google.com/rss/search?q=Bollywood+actors+actresses+celebrity+news&hl=en-IN&gl=IN&ceid=IN:en"
 };
@@ -64,7 +64,7 @@ function parseFeed(xml, type) {
       title: title.slice(0, 240), link: link,
       summary: decodeXml(description).slice(0, 280),
       publishedAt: date && !isNaN(date.getTime()) ? date.toISOString() : null,
-      category: type, source: type === "ott" ? "Google News" : "Bollywood Hungama"
+      category: type, source: "Google News"
     };
   }).filter(Boolean);
 }
@@ -122,7 +122,7 @@ async function fetchFeed(type) {
         const host = new URL(source).hostname.replace(/^www\\./, "");
         return items.map(function(item) {
           item.source = host.indexOf("google.com") >= 0 ? "Google News" :
-            (host.indexOf("bollywoodhungama.com") >= 0 ? "Bollywood Hungama" : host);
+            "Google News";
           return item;
         }).slice(0, 30);
       } catch (error) {
@@ -149,30 +149,9 @@ function imageUrl(path, size) {
 function cleanHtmlText(value) {
   return String(value || "").replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\s+/g," ").trim();
 }
-function parseBoxOfficeHtml(html) {
-  const rows=html.match(/<tr\b[\s\S]*?<\/tr>/gi)||[], results=[];
-  for(const row of rows){
-    const cells=(row.match(/<t[dh]\b[\s\S]*?<\/t[dh]>/gi)||[]).map(cleanHtmlText);
-    if(cells.length<3)continue;
-    const di=cells.findIndex(v=>/^(?:Date\s*)?\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2}$/i.test(v));
-    if(di<0)continue;
-    const movie=cells[di+1]||"", raw=cells[di+2]||"", amount=raw.replace(/,/g,"").match(/(\d+(?:\.\d+)?)/);
-    if(!movie||!amount)continue;
-    const d=new Date(cells[di].replace(/^Date\s*/i,"").trim()+" 12:00:00 GMT+0530");
-    if(isNaN(d.getTime()))continue;
-    results.push({date:d.toISOString().slice(0,10),movie:movie,collectionCr:Number(amount[1]),status:/live/i.test(raw)?"Live estimate":"Reported",source:"Bollywood Hungama",sourceUrl:"https://www.bollywoodhungama.com/box-office-collections/daily/"});
-  }
-  return results.slice(0,30);
-}
 async function fetchBoxOffice(){
-  const sourceUrl="https://www.bollywoodhungama.com/box-office-collections/daily/";
-  const response=await fetch(sourceUrl,{headers:{"User-Agent":"Mozilla/5.0 (compatible; Newzz4Bolly/1.0; +https://newzz4bolly.blogspot.com)","Accept":"text/html,application/xhtml+xml"},cf:{cacheTtl:900,cacheEverything:true}});
-  if(!response.ok)throw new Error("Bollywood Hungama box-office page returned HTTP "+response.status);
-  const items=parseBoxOfficeHtml(await response.text());
-  if(!items.length)throw new Error("No collection rows could be read from the source page. Please use the source link.");
-  return {region:"India",currency:"INR",unit:"crore",updatedAt:new Date().toISOString(),source:"Bollywood Hungama",sourceUrl:sourceUrl,note:"Figures are reproduced from the source and may be revised; LIVE values are estimates, not audited final totals.",count:items.length,items:items};
+  throw new Error("Verified box-office collection figures are not available from a first-party source. Showing news coverage instead of unverified numbers.");
 }
-
 
 const YOUTUBE_CHANNELS = [
   { id: "UCq-Fj5jknLsUf-MWSy4_brA", name: "T-Series" },
@@ -374,12 +353,12 @@ async function handle(request, env) {
         const results = items.slice(0, 12).map(function(item) {
           return {
             title: item.title, summary: item.summary, publishedAt: item.publishedAt,
-            link: item.link, source: "Bollywood Hungama"
+            link: item.link, source: "Google News"
           };
         });
         return json({
-          mode: mode, source: "Bollywood Hungama release-date RSS",
-          note: "Upcoming release information is fetched from the publisher's public release feed; availability depends on feed updates.",
+          mode: mode, source: "Google News RSS",
+          note: "Upcoming release coverage is news discovery, not a verified release-date catalogue.",
           results: results
         }, 200, origin);
       }
