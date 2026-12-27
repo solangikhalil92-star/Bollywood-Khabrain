@@ -191,25 +191,84 @@ async function fetchMovieNews(mode) {
     trending: "Bollywood movies trending buzz latest film news"
   };
   const query = queries[mode] || queries.popular;
-  const feedUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=en-IN&gl=IN&ceid=IN:en";
-  const response = await fetch(feedUrl, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly-MovieFeed/1.0)" },
-    cf: { cacheTtl: 900, cacheEverything: true }
-  });
-  if (!response.ok) throw new Error("Google News movie feed returned HTTP " + response.status);
-  const results = parseFeed(await response.text(), mode).map(function(item) {
+  const googleUrls = [
+    "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=en-IN&gl=IN&ceid=IN:en",
+    "https://news.google.com/rss/search?q=" + encodeURIComponent(query + " Hindi cinema") + "&hl=en-IN&gl=IN&ceid=IN:en",
+    "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=en-US&gl=US&ceid=US:en"
+  ];
+  const headers = {
+    "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly-MovieFeed/1.0)",
+    "Accept": "application/rss+xml, application/xml, text/xml, */*"
+  };
+  let googleError = null;
+  let googleItems = [];
+
+  // Google News can intermittently return 429/5xx. Retry each feed briefly,
+  // then try alternate query/region feeds before using the publisher fallback.
+  for (let i = 0; i < googleUrls.length && !googleItems.length; i++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch(googleUrls[i], {
+          headers: headers,
+          cf: { cacheTtl: 900, cacheEverything: true }
+        });
+        if (!response.ok) {
+          googleError = new Error("Google News movie feed returned HTTP " + response.status);
+          if (response.status < 500 && response.status !== 429) break;
+        } else {
+          const xml = await response.text();
+          const parsed = parseFeed(xml, mode);
+          if (parsed.length) {
+            googleItems = parsed;
+            break;
+          }
+          googleError = new Error("Google News movie feed returned no readable articles");
+          break;
+        }
+      } catch (error) {
+        googleError = error;
+      }
+      if (attempt === 0) await new Promise(function(resolve) { setTimeout(resolve, 400); });
+    }
+  }
+
+  let source = "Google News";
+  let items = googleItems;
+
+  // Publisher RSS fallback keeps the widget useful during Google News outages.
+  if (!items.length) {
+    try {
+      const publisherItems = await fetchFeed("news");
+      const movieTerms = /\b(movie|film|actor|actress|star|box office|trailer|teaser|release|director|cinema|bollywood|OTT)\b/i;
+      items = publisherItems.filter(function(item) {
+        return movieTerms.test(item.title + " " + item.summary);
+      });
+      source = "Bollywood Hungama";
+    } catch (fallbackError) {
+      throw new Error("Google News is temporarily unavailable and Bollywood Hungama fallback failed: " +
+        (fallbackError && fallbackError.message ? fallbackError.message : "source unavailable"));
+    }
+  }
+
+  const results = items.map(function(item) {
     return {
       title: item.title, summary: item.summary, publishedAt: item.publishedAt,
-      link: item.link, source: "Google News", sourceLabel: "News coverage"
+      link: item.link, source: source,
+      sourceLabel: source === "Google News" ? "News coverage" : "Publisher news"
     };
   });
   const seen = new Set();
-  return results.filter(function(item) {
+  const unique = results.filter(function(item) {
     const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
   }).slice(0, 12);
+
+  if (!unique.length && googleError) {
+    throw new Error("Google News is temporarily unavailable; no matching movie stories were found in the publisher fallback.");
+  }
+  return unique;
 }
 
 async function handle(request, env) {
