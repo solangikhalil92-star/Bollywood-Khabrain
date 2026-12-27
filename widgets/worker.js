@@ -185,6 +185,33 @@ async function fetchYoutubeVideos(type) {
   };
 }
 
+async function fetchMovieNews(mode) {
+  const queries = {
+    popular: "Bollywood Hindi movies popular films latest releases",
+    trending: "Bollywood movies trending buzz latest film news"
+  };
+  const query = queries[mode] || queries.popular;
+  const feedUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=en-IN&gl=IN&ceid=IN:en";
+  const response = await fetch(feedUrl, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly-MovieFeed/1.0)" },
+    cf: { cacheTtl: 900, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error("Google News movie feed returned HTTP " + response.status);
+  const results = parseFeed(await response.text(), mode).map(function(item) {
+    return {
+      title: item.title, summary: item.summary, publishedAt: item.publishedAt,
+      link: item.link, source: "Google News", sourceLabel: "News coverage"
+    };
+  });
+  const seen = new Set();
+  return results.filter(function(item) {
+    const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 12);
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin") || "";
@@ -193,7 +220,7 @@ async function handle(request, env) {
   try {
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "Newzz4Bolly Widgets API", features: {
-        rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: true, youtubeMode: "official-channel-rss-no-api-key"
+        rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), movieNews: true, movieNewsMode: "google-news-rss-no-api-key", youtube: true, youtubeMode: "official-channel-rss-no-api-key"
       } }, 200, origin);
     }
     if (url.pathname === "/api/boxoffice") {
@@ -219,23 +246,29 @@ async function handle(request, env) {
     }
     if (url.pathname === "/api/movies") {
       const mode = (url.searchParams.get("mode") || "popular").toLowerCase();
-      let data;
-      if (mode === "upcoming") data = await tmdb("/movie/upcoming?region=IN&language=en-US&page=1", env);
-      else if (mode === "trending") data = await tmdb("/trending/movie/week?language=en-US", env);
-      else data = await tmdb("/discover/movie?with_original_language=hi&region=IN&sort_by=popularity.desc&include_adult=false&language=en-US&page=1", env);
-      const results = (data.results || []).filter(function (item) {
-        if (mode === "upcoming" || mode === "trending") return item.original_language === "hi";
-        return item.original_language === "hi";
-      }).slice(0, 12).map(function (item) {
-        return {
-          id: item.id, title: item.title || item.name || "", overview: item.overview || "",
-          releaseDate: item.release_date || "", rating: item.vote_average || null,
-          popularity: item.popularity || null, poster: imageUrl(item.poster_path, "w500"),
-          backdrop: imageUrl(item.backdrop_path, "w1280"), source: "TMDB",
-          sourceUrl: "https://www.themoviedb.org/movie/" + item.id
-        };
-      });
-      return json({ mode: mode, attribution: "Movie data and images supplied by TMDB. See themoviedb.org.", results: results }, 200, origin);
+      if (mode === "popular" || mode === "trending") {
+        const results = await fetchMovieNews(mode);
+        return json({
+          mode: mode, source: "Google News RSS", count: results.length,
+          note: "Live Bollywood movie news coverage. This is an editorial trend signal, not verified search-volume or audience-popularity data.",
+          results: results
+        }, 200, origin);
+      }
+      if (mode === "upcoming") {
+        const data = await tmdb("/movie/upcoming?region=IN&language=en-US&page=1", env);
+        const results = (data.results || []).filter(function(item) {
+          return item.original_language === "hi";
+        }).slice(0, 12).map(function(item) {
+          return {
+            id: item.id, title: item.title || item.name || "", overview: item.overview || "",
+            releaseDate: item.release_date || "", rating: item.vote_average || null,
+            poster: imageUrl(item.poster_path, "w500"), backdrop: imageUrl(item.backdrop_path, "w1280"),
+            source: "TMDB", sourceUrl: "https://www.themoviedb.org/movie/" + item.id
+          };
+        });
+        return json({ mode: mode, attribution: "Movie data and images supplied by TMDB. See themoviedb.org.", results: results }, 200, origin);
+      }
+      return json({ error: "Unknown movie mode", results: [] }, 400, origin);
     }
     if (url.pathname === "/api/people") {
       const data = await tmdb("/person/popular?language=en-US&page=1", env);
