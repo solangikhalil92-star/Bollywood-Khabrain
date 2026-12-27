@@ -1940,29 +1940,7 @@ function loadExternalModules(){
  loadRemoteCatalog("/api/people","bkRemotePeople",true);
  loadGlassSpotlights();
 }
-async function loadGlassSpotlights(){
- const movieBox=$("bkMovieSpotlight"),personBox=$("bkCelebritySpotlight");
- try{
-  const data=await remoteGet("/api/movies?mode=trending");
-  const item=(data.results||[])[0];
-  if(item&&movieBox){
-   movieBox.href=remoteSafeUrl(item.link||item.sourceUrl);
-   $("bkMovieSpotlightTitle").textContent=item.title||"Trending Bollywood movie story";
-   $("bkMovieSpotlightText").textContent=(item.summary||"Read the latest Bollywood movie coverage.").slice(0,150);
-  }
- }catch(error){if(movieBox)movieBox.href="https://www.bollywoodhungama.com/";}
- try{
-  const data=await remoteGet("/api/people");
-  const person=(data.results||[]).find(function(item){return item.profile;})||(data.results||[])[0];
-  if(person&&personBox){
-   const photo=$("bkCelebritySpotlightImage");
-   if(photo&&person.profile){photo.src=remoteSafeUrl(person.profile);photo.alt=person.name+" celebrity portrait";}
-   $("bkCelebritySpotlightTitle").textContent=person.name||"Bollywood celebrity";
-   $("bkCelebritySpotlightText").textContent=(person.knownFor||[]).join(" • ")||"Indian film industry";
-   $("bkCelebritySpotlightLink").href=remoteSafeUrl(person.sourceUrl);
-  }
- }catch(error){}
-}
+
  loadRemoteFeed("reviews","bkRemoteReviews",6);
  loadRemoteFeed("features","bkRemoteFeatures",6);
  loadRemoteFeed("music","bkRemoteMusic",6);
@@ -1986,6 +1964,30 @@ async function loadGlassSpotlights(){
   periods.querySelectorAll("button").forEach(function(b){b.classList.remove("active");});
   button.classList.add("active");loadRemoteTrending(button.dataset.period);
  });
+}
+
+async function loadGlassSpotlights(){
+ const movieBox=$("bkMovieSpotlight"),personBox=$("bkCelebritySpotlight");
+ try{
+  const data=await remoteGet("/api/movies?mode=trending");
+  const item=(data.results||[])[0];
+  if(item&&movieBox){
+   movieBox.href=remoteSafeUrl(item.link||item.sourceUrl);
+   $("bkMovieSpotlightTitle").textContent=item.title||"Trending Bollywood movie story";
+   $("bkMovieSpotlightText").textContent=(item.summary||"Read the latest Bollywood movie coverage.").slice(0,150);
+  }
+ }catch(error){if(movieBox)movieBox.href="https://www.bollywoodhungama.com/";}
+ try{
+  const data=await remoteGet("/api/people");
+  const person=(data.results||[]).find(function(item){return item.profile;})||(data.results||[])[0];
+  if(person&&personBox){
+   const photo=$("bkCelebritySpotlightImage");
+   if(photo&&person.profile){photo.src=remoteSafeUrl(person.profile);photo.alt=person.name+" celebrity portrait";}
+   $("bkCelebritySpotlightTitle").textContent=person.name||"Bollywood celebrity";
+   $("bkCelebritySpotlightText").textContent=(person.knownFor||[]).join(" • ")||"Indian film industry";
+   $("bkCelebritySpotlightLink").href=remoteSafeUrl(person.sourceUrl);
+  }
+ }catch(error){}
 }
 
 /* INITIAL LOAD */
