@@ -1328,6 +1328,17 @@ html body .header-outer,html body .tabs-outer{background:#fff!important}
 #bollywood-khabrain .bk-remote-person img{width:68px;height:80px}
 #bollywood-khabrain .bk-remote-video img{border-radius:0;margin:0;display:block}
 #bollywood-khabrain .bk-remote-video h3{padding:12px 13px}
+#bollywood-khabrain .bk-boxoffice-updated{font-size:11px;color:#777;margin:-5px 0 13px}
+#bollywood-khabrain .bk-boxoffice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#bollywood-khabrain .bk-boxoffice-card{padding:16px 17px;background:linear-gradient(145deg,#fff 0%,#fff8f4 100%);border:1px solid #f1dce0;border-radius:12px;box-shadow:0 5px 18px rgba(70,30,60,.06)}
+#bollywood-khabrain .bk-boxoffice-date{font-size:10px;font-weight:800;letter-spacing:.5px;color:#9a6a83;text-transform:uppercase}
+#bollywood-khabrain .bk-boxoffice-main{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+#bollywood-khabrain .bk-boxoffice-main h3{padding:0;margin:0;font-size:14px}
+#bollywood-khabrain .bk-boxoffice-main strong{white-space:nowrap;font-size:18px;color:#bd245b}
+#bollywood-khabrain .bk-boxoffice-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #f0e3e8;padding-top:10px;font-size:9px;font-weight:800;color:#777}
+#bollywood-khabrain .bk-boxoffice-foot a{color:#6c45a4}
+#bollywood-khabrain .bk-boxoffice-note{grid-column:1/-1;font-size:10px;color:#777;line-height:1.6;margin:0}
+@media(max-width:520px){#bollywood-khabrain .bk-boxoffice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#bollywood-khabrain .bk-boxoffice-main{display:block}#bollywood-khabrain .bk-boxoffice-main strong{display:block;margin-top:7px}}
 #bollywood-khabrain .bk-remote-status{border-radius:3px;background:#f8f8f9;color:#70747d}
 @media(max-width:800px){
  #bollywood-khabrain{padding:0 14px 28px}
@@ -1484,7 +1495,7 @@ html body .header-outer,html body .tabs-outer{background:#fff!important}
 <section class="bk-section"><div class="bk-heading"><h2>Celeb Meter</h2><small>Popular acting profiles • TMDB</small></div><div class="bk-remote-grid" id="bkRemotePeople"><div class="bk-remote-status">Configure the TMDB API key to load celebrity profiles.</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Movie Reviews & Previews</h2><small>Editorial coverage</small></div><div class="bk-remote-grid" id="bkRemoteReviews"><div class="bk-remote-status">Loading review headlines...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Featured Stories</h2><small>Features & specials</small></div><div class="bk-remote-grid" id="bkRemoteFeatures"><div class="bk-remote-status">Loading featured stories...</div></div></section><section class="bk-section"><div class="bk-heading"><h2>Music Reviews</h2><small>Soundtracks & music coverage</small></div><div class="bk-remote-grid" id="bkRemoteMusic"><div class="bk-remote-status">Loading music reviews...</div></div></section>
-<section class="bk-section"><div class="bk-heading"><h2>Box Office Analysis</h2><small>Editorial analysis • not live collection figures</small></div><div class="bk-remote-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading box-office analysis headlines...</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Daily Box Office Collections</h2><small>India • ₹ crore • Source: Bollywood Hungama</small></div><div class="bk-boxoffice-updated" id="bkBoxOfficeUpdated">Fetching latest source update...</div><div class="bk-remote-grid bk-boxoffice-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading daily box-office figures...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Celebrity News &amp; Updates</h2><small>Fresh entertainment headlines</small></div><div class="bk-remote-grid" id="bkRemoteCelebs"><div class="bk-remote-status">Loading celebrity updates...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>OTT &amp; Web Series Updates</h2><small>Streaming news • India</small></div><div class="bk-remote-grid" id="bkRemoteOTT"><div class="bk-remote-status">Loading OTT and web-series headlines...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Bollywood Videos</h2><small>Official YouTube results</small></div><div class="bk-periods bk-video-types" id="bkVideoTypes"><button type="button" data-video-type="trailers" class="active">TRAILERS</button><button type="button" data-video-type="interviews">INTERVIEWS</button><button type="button" data-video-type="songs">SONGS</button><button type="button" data-video-type="ott">OTT</button></div><div class="bk-remote-grid" id="bkRemoteVideos"><div class="bk-remote-status">Loading official Bollywood videos...</div></div><p class="bk-remote-meta">Video results are provided by YouTube. Movie metadata and artwork are supplied by TMDB.</p></section>
@@ -1854,6 +1865,22 @@ function remoteCard(item){
  const source=item.source?' • Source: '+remoteEscape(item.source):"";
  return '<article class="bk-remote-card">'+poster+'<h3><a href="'+href+'" target="_blank" rel="noopener noreferrer">'+title+'</a></h3><p>'+summary+'</p><div class="bk-remote-meta">'+when+' '+rating+source+'</div></article>';
 }
+async function loadRemoteBoxOffice(){
+ const el=$("bkRemoteBoxOffice");if(!el)return;
+ try{
+  const data=await remoteGet("/api/boxoffice");
+  const stamp=$("bkBoxOfficeUpdated");
+  if(stamp)stamp.textContent="Source checked: "+new Date(data.updatedAt).toLocaleString()+" • "+(data.region||"India");
+  const items=data.items||[];
+  el.innerHTML=items.length?items.map(function(item){
+   const amount=Number(item.collectionCr).toFixed(2);
+   const date=new Date(item.date+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+   const status=item.status==="Live estimate"?"LIVE ESTIMATE":"REPORTED";
+   return '<article class="bk-remote-card bk-boxoffice-card"><div class="bk-boxoffice-date">'+remoteEscape(date)+'</div><div class="bk-boxoffice-main"><h3>'+remoteEscape(item.movie)+'</h3><strong>₹'+remoteEscape(amount)+' Cr</strong></div><div class="bk-boxoffice-foot"><span>'+status+'</span><a href="'+remoteEscape(remoteSafeUrl(item.sourceUrl))+'" target="_blank" rel="noopener noreferrer">SOURCE ↗</a></div></article>';
+  }).join(""):'<div class="bk-remote-status">No daily collection figures are currently available.</div>';
+  const note=document.createElement("p");note.className="bk-boxoffice-note";note.textContent=data.note||"Source figures may be revised.";el.appendChild(note);
+ }catch(error){el.innerHTML='<div class="bk-remote-status">Daily figures are temporarily unavailable. <a href="https://www.bollywoodhungama.com/box-office-collections/daily/" target="_blank" rel="noopener noreferrer">Open source page ↗</a><br>'+remoteEscape(error.message)+'</div>';}
+}
 async function loadRemoteFeed(type,target,limit){
  const el=$(target);if(!el)return;
  try{
@@ -1906,7 +1933,7 @@ function loadExternalModules(){
  loadRemoteFeed("reviews","bkRemoteReviews",6);
  loadRemoteFeed("features","bkRemoteFeatures",6);
  loadRemoteFeed("music","bkRemoteMusic",6);
- loadRemoteFeed("boxoffice","bkRemoteBoxOffice",6);
+ loadRemoteBoxOffice();
  loadRemoteFeed("ott","bkRemoteOTT",8);
  loadRemoteFeed("celebs","bkRemoteCelebs",8);
  loadRemoteVideos();
