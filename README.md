@@ -77,3 +77,10 @@ In Blogger, open the Newzz4Bolly dashboard and inspect the blog ID in the addres
 - Search description is sent as Blogger `customMetaData`; confirm how it appears in the chosen Blogger theme and search snippets.
 - The starter does not fetch or scrape source URLs. Paste source notes/facts into the editor so the model has an explicit factual basis.
 - Existing GitHub `index.html` and `CNAME` are not included or modified. To wire a dashboard link into the current site, first share the GitHub repository URL or the current site files.
+
+## Homepage data widgets (new)
+The Blogger theme now includes remote modules for recent Bollywood headlines, release dates, features, reviews, music reviews, box-office analysis headlines, Hindi movie posters/ratings, Hindi-film acting profiles, and optional YouTube trailer search.
+
+The read-only data API lives in `widgets/worker.js` and has its own `widgets/wrangler.toml`. Follow [widgets/README.md](widgets/README.md) to deploy it, set the `TMDB_API_KEY` (and optional `YOUTUBE_API_KEY`) secrets, then replace the `API_BASE` placeholder in `index.html` with the deployed Worker URL. Upload the updated Blogger XML theme to Blogger after the API is configured.
+
+This widgets API is separate from the private Blogger publishing/admin workflow. It does not publish articles. RSS cards link to their original source; box-office cards are editorial analysis rather than live collection figures; trending periods measure publication recency rather than views.
