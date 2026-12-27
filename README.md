@@ -22,12 +22,15 @@ Set these as Worker secrets (not in GitHub source):
 - `GOOGLE_CLIENT_ID`
 - `GOOGLE_CLIENT_SECRET`
 - `OPENAI_API_KEY`
+- `CF_IMAGES_TOKEN` — Cloudflare Images API token with Images Write permission.
 
 Set these as Worker variables:
 - `GOOGLE_REDIRECT_URI` — `https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev/oauth/callback`
 - `BLOGGER_BLOG_ID` — numeric Blogger blog ID for Newzz4Bolly.
 - `BLOGGER_BLOG_NAME` — `Newzz4Bolly` (display-only fallback).
 - `OPENAI_MODEL` — optional; default is `gpt-4.1-mini`.
+- `CF_ACCOUNT_ID` — Cloudflare account ID used by the Images upload API (Worker variable).
+- `OPENAI_IMAGE_MODEL` — optional; default is `gpt-image-2.6-flare`.
 
 Generate secrets locally (examples):
 ```bash
@@ -76,7 +79,9 @@ In Blogger, open the Newzz4Bolly dashboard and inspect the blog ID in the addres
 - The article editor accepts HTML; review markup before saving.
 - Search description is sent as Blogger `customMetaData`; confirm how it appears in the chosen Blogger theme and search snippets.
 - Topic discovery reads RSS headlines and feed summaries; it does not crawl full publisher articles or bypass paywalls. Articles are generated only when the supplied feed record has enough detail. Always open and verify the source before publishing.
-- Automated image/GIF generation and image hosting are not included in this publisher build. Do not use unlicensed publisher images; add properly licensed or original images during editorial review.
+- Each generated article now receives three original 16:9 AI-generated editorial illustrations and one short looping animated GIF. Assets are uploaded to Cloudflare Images and embedded directly into Blogger HTML with alt text and captions.
+- The third still image uses a promotional-style editorial treatment, but is labelled as illustration and is not a paid ad, endorsement or official movie poster. Generated images avoid real-actor likenesses and are not presented as documentary photos or official film stills.
+- Image creation uses the OpenAI Images API; image hosting requires `CF_ACCOUNT_ID` and `CF_IMAGES_TOKEN`. The OpenAI organization may need image-generation verification. Image generation and hosting incur provider usage charges; review current pricing before enabling.
 - Existing GitHub `index.html` and `CNAME` are not included or modified. To wire a dashboard link into the current site, first share the GitHub repository URL or the current site files.
 
 ## Homepage data widgets (new)
@@ -111,3 +116,8 @@ The Cloudflare Worker must also have these existing secrets configured: `ADMIN_P
 The GitHub Actions workflow `.github/workflows/deploy-publisher.yml` deploys only the publisher Worker. It requires the three GitHub Actions secrets above and substitutes the existing KV namespace ID at deploy time. Do not use a new KV namespace unless you are intentionally reconnecting Blogger from scratch.
 
 Before the first deployment, confirm the existing KV namespace ID and confirm that all publisher secrets/variables are configured in Cloudflare. After deployment, open the publisher Worker URL at `/admin`, sign in, and verify Blogger connection status. No Blogger theme upload is required for this separate admin dashboard.
+
+
+### Article image pipeline
+
+Set `CF_ACCOUNT_ID` as a Worker variable and `CF_IMAGES_TOKEN` as a Worker secret. Give the token Cloudflare Images write permission. The Worker uses `OPENAI_IMAGE_MODEL` (default `gpt-image-2.6-flare`) to generate three 16:9 JPEG editorial illustrations plus a six-frame looping GIF, uploads all four assets to Cloudflare Images, and inserts their delivery URLs into the Blogger article HTML. `/api/status` reports missing image credentials so drafts are not saved without the requested visuals.
