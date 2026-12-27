@@ -270,7 +270,7 @@ async function fetchMovieNews(mode) {
   const source = "Google News";
   const items = googleItems;
   if (!items.length) {
-    throw new Error("Google News is temporarily unavailable. No Bollywood Hungama fallback is configured.");
+    throw new Error("Google News is temporarily unavailable. No third-party publisher fallback is configured.");
   }
 
   const results = items.map(function(item) {
