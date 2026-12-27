@@ -156,14 +156,21 @@ async function handle(request, env) {
       const yt = new URL("https://www.googleapis.com/youtube/v3/search");
       yt.searchParams.set("part", "snippet"); yt.searchParams.set("type", "video");
       yt.searchParams.set("maxResults", "8");
+      yt.searchParams.set("videoEmbeddable", "true");
+      yt.searchParams.set("safeSearch", "moderate");
+      yt.searchParams.set("regionCode", "IN");
+      yt.searchParams.set("relevanceLanguage", "hi");
       const videoType = (url.searchParams.get("type") || "trailers").toLowerCase();
       const videoQueries = {
-        trailers: "Bollywood official movie trailer",
-        interviews: "Bollywood celebrity interview official",
-        songs: "Bollywood official video song",
-        ott: "Indian OTT web series official trailer"
+        trailers: "Bollywood official movie trailer Hindi",
+        interviews: "Bollywood actor actress interview official",
+        songs: "Bollywood official Hindi film song",
+        ott: "Indian OTT official trailer Netflix Prime Video JioHotstar"
       };
-      yt.searchParams.set("q", videoQueries[videoType] || videoQueries.trailers);
+      if (!Object.prototype.hasOwnProperty.call(videoQueries, videoType)) {
+        return json({ error: "Unknown video category", results: [] }, 400, origin);
+      }
+      yt.searchParams.set("q", videoQueries[videoType]);
       yt.searchParams.set("key", env.YOUTUBE_API_KEY);
       const response = await fetch(yt.toString(), { cf: { cacheTtl: 1800 } });
       if (!response.ok) throw new Error("YouTube API returned HTTP " + response.status);
