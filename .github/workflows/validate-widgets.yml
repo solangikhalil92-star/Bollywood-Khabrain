@@ -1,6 +1,7 @@
 name: Validate Blogger theme and widgets worker
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
@@ -18,3 +19,12 @@ jobs:
         run: node --check widgets/worker.js
       - name: Check Blogger XML template is well-formed
         run: python -c "import xml.etree.ElementTree as ET; ET.parse('index.html'); print('Blogger XML is well-formed')"
+      - name: Prepare Blogger theme file
+        run: cp index.html NEWZZ4BOLLY-Blogger-Theme.xml
+      - name: Upload validated Blogger theme
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEWZZ4BOLLY-Blogger-Theme
+          path: NEWZZ4BOLLY-Blogger-Theme.xml
+          if-no-files-found: error
+          retention-days: 14
