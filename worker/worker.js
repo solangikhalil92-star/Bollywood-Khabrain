@@ -1,3 +1,4 @@
+// Publisher Worker: draft-only, source-attributed, daily scheduled workflow.
 const COOKIE="n4b_session", TOKEN_KEY="blogger:refresh_token", STATE_KEY="oauth:state", HISTORY_KEY="article:history";
 const FEEDS=[
  "https://news.google.com/rss/search?q=Bollywood+OR+Hindi+cinema+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
