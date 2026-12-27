@@ -128,7 +128,11 @@ async function handle(request, env) {
         rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: Boolean(env.YOUTUBE_API_KEY)
       } }, 200, origin);
     }
-    if (url.pathname === "/api/boxoffice") {\n      const data = await fetchBoxOffice();\n      return json(data, 200, origin);\n    }\n    if (url.pathname === "/api/feeds") {
+    if (url.pathname === "/api/boxoffice") {
+      const data = await fetchBoxOffice();
+      return json(data, 200, origin);
+    }
+    if (url.pathname === "/api/feeds") {
       const type = (url.searchParams.get("type") || "news").toLowerCase();
       const items = await fetchFeed(type);
       return json({ type: type, count: items.length, items: items }, 200, origin);
