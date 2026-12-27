@@ -905,6 +905,71 @@ body{background:#f1f2f5!important;color:var(--nb-ink)!important;font-family:Aria
           <b:widget-settings>
             <b:widget-setting name='content'><![CDATA[<div id="bollywood-khabrain">
 <div class="bk-top-ad"><a class="bk-top-ad-link" href="https://newzz4bolly.blogspot.com/search/label/Bollywood%20News"><span class="bk-top-ad-kicker">NEWZZ4BOLLY PRESENTS</span><strong class="bk-top-ad-title">Bollywood <em>Spotlight</em></strong><span class="bk-top-ad-sub">Latest Celebrity Looks • Movie Updates • Entertainment Stories</span><span class="bk-top-ad-cta">EXPLORE NOW ↗</span></a></div>
+<script>
+(function(){
+  var root=document.getElementById("bollywood-khabrain");
+  if(!root || root.dataset.topSpotlightReady==="yes")return;
+  root.dataset.topSpotlightReady="yes";
+  var banner=root.querySelector(".bk-top-ad");
+  var link=root.querySelector(".bk-top-ad-link");
+  var title=root.querySelector(".bk-top-ad-title");
+  var sub=root.querySelector(".bk-top-ad-sub");
+  var cta=root.querySelector(".bk-top-ad-cta");
+  if(!banner||!link||!title||!sub||!cta)return;
+  var stories=[],current=-1,timer=null;
+  function postUrl(entry){
+    var links=entry.link||[];
+    for(var i=0;i<links.length;i++){
+      if(links[i].rel==="alternate"&&links[i].href)return links[i].href;
+    }
+    return "";
+  }
+  function postImage(entry){
+    if(entry.media$thumbnail&&entry.media$thumbnail.url){
+      return entry.media$thumbnail.url.replace(/\\/s\d+(-c)?\//,"/s1200/");
+    }
+    var html=(entry.content&&entry.content.$t)||(entry.summary&&entry.summary.$t)||"";
+    var match=html.match(/<img[^>]+src=["']([^"']+)/i);
+    return match?match[1]:"";
+  }
+  function showNext(){
+    if(!stories.length)return;
+    current=(current+1)%stories.length;
+    var post=stories[current];
+    var headline=(post.title&&post.title.$t)||"Latest Bollywood News";
+    var url=postUrl(post)||"https://newzz4bolly.blogspot.com/";
+    title.textContent=headline;
+    sub.textContent="Latest Bollywood story • NEWZZ4BOLLY";
+    cta.textContent="READ STORY ↗";
+    link.href=url;
+    link.setAttribute("aria-label","Read: "+headline);
+    var image=postImage(post);
+    if(image){
+      banner.style.backgroundImage="linear-gradient(90deg,rgba(18,7,18,.94),rgba(35,9,20,.72)),url('"+image.replace(/'/g,"%27")+"')";
+      banner.style.backgroundSize="cover";
+      banner.style.backgroundPosition="center";
+    }
+  }
+  function startRotation(){
+    if(timer)clearInterval(timer);
+    timer=setInterval(showNext,5000);
+  }
+  fetch("/feeds/posts/default?alt=json&max-results=12")
+    .then(function(response){if(!response.ok)throw new Error("Blogger feed unavailable");return response.json();})
+    .then(function(data){
+      var entries=data.feed&&data.feed.entry?data.feed.entry:[];
+      stories=entries.filter(function(entry){return !!(entry.title&&entry.title.$t&&postUrl(entry));});
+      if(!stories.length)return;
+      showNext();
+      startRotation();
+    })
+    .catch(function(){ /* Keep the designed default spotlight if the site feed is unavailable. */ });
+  banner.addEventListener("mouseenter",function(){if(timer)clearInterval(timer);});
+  banner.addEventListener("mouseleave",startRotation);
+  banner.addEventListener("focusin",function(){if(timer)clearInterval(timer);});
+  banner.addEventListener("focusout",startRotation);
+})();
+</script>
 <style>
 #bollywood-khabrain{
  --bk-red:#e32645;
