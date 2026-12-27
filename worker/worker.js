@@ -22,7 +22,7 @@ function fill(a){$("editor").classList.remove("hidden");$("title").value=a.title
 $("dailyBtn").onclick=async()=>{if(!confirm("Create one article from a fresh topic and save it as a Blogger Draft? It will not be published."))return;try{msg("Generating and saving…");let d=await api("/api/daily-draft",{method:"POST"});fill(d.article);msg("Saved Blogger Draft: "+d.saved.title+" · ID "+d.saved.id)}catch(e){msg(e.message)}};
 $("saveBtn").onclick=async()=>{try{msg("Saving Blogger Draft…");let d=await api("/api/save-draft",{method:"POST",body:JSON.stringify({article:{title:$("title").value,searchDescription:$("description").value,html:$("body").value,labels:$("labels").value.split(",").map(x=>x.trim()).filter(Boolean)}})});msg("Saved Blogger Draft: "+d.saved.title+" · ID "+d.saved.id)}catch(e){msg(e.message)}};
 check();
-</script></body></html>`,200,{ "content-type":"text/html; charset=utf-8","cache-control":"no-store"});
+</script></body></html>`,{status:200,headers:{ "content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
 function b64(a){let s="";new Uint8Array(a).forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"")}
 function un64(s){s=s.replace(/-/g,"+").replace(/_/g,"/");let x=atob(s+"=".repeat((4-s.length%4)%4));return Uint8Array.from(x,c=>c.charCodeAt(0))}
 async function sign(s,secret){let k=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return b64(await crypto.subtle.sign("HMAC",k,enc.encode(s)))}
