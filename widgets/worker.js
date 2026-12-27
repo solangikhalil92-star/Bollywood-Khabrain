@@ -124,7 +124,8 @@ async function handle(request, env) {
       else if (mode === "trending") data = await tmdb("/trending/movie/week?language=en-US", env);
       else data = await tmdb("/discover/movie?with_original_language=hi&region=IN&sort_by=popularity.desc&include_adult=false&language=en-US&page=1", env);
       const results = (data.results || []).filter(function (item) {
-        return mode !== "upcoming" || item.original_language === "hi";
+        if (mode === "upcoming" || mode === "trending") return item.original_language === "hi";
+        return item.original_language === "hi";
       }).slice(0, 12).map(function (item) {
         return {
           id: item.id, title: item.title || item.name || "", overview: item.overview || "",
