@@ -117,6 +117,72 @@ async function fetchBoxOffice(){
   return {region:"India",currency:"INR",unit:"crore",updatedAt:new Date().toISOString(),source:"Bollywood Hungama",sourceUrl:sourceUrl,note:"Figures are reproduced from the source and may be revised; LIVE values are estimates, not audited final totals.",count:items.length,items:items};
 }
 
+
+const YOUTUBE_CHANNELS = [
+  { id: "UCq-Fj5jknLsUf-MWSy4_brA", name: "T-Series" },
+  { id: "UCbTLwN10NoCU4WDzLf1JMOA", name: "YRF" },
+  { id: "UCKQKIY2YlI4L5QVg7hhfjrQ", name: "Dharma Productions" },
+  { id: "UC3jMepkLKF8y4iiwWmAB3RA", name: "Zee Studios" },
+  { id: "UCjJKg01HAP01xCLVhDmnLhw", name: "Red Chillies Entertainment" }
+];
+function youtubeEntryValue(xml, name) {
+  return tagValue(xml, name);
+}
+async function fetchYoutubeVideos(type) {
+  const patterns = {
+    trailers: /\b(trailer|teaser|official promo|first look)\b/i,
+    interviews: /\b(interview|conversation|talks|press meet|press conference)\b/i,
+    songs: /\b(song|lyric video|jukebox|music video|title track)\b/i,
+    ott: /\b(ott|web series|series trailer|netflix|prime video|jiohotstar|zee5)\b/i
+  };
+  const pattern = patterns[type];
+  if (!pattern) throw new Error("Unknown video category");
+  const feeds = await Promise.all(YOUTUBE_CHANNELS.map(async function(channel) {
+    const feedUrl = "https://www.youtube.com/feeds/videos.xml?channel_id=" + channel.id;
+    const response = await fetch(feedUrl, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly/1.0)" },
+      cf: { cacheTtl: 900, cacheEverything: true }
+    });
+    if (!response.ok) throw new Error(channel.name + " feed returned HTTP " + response.status);
+    const xml = await response.text();
+    const entries = xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
+    return entries.map(function(entry) {
+      const title = youtubeEntryValue(entry, "title");
+      const videoId = youtubeEntryValue(entry, "videoId");
+      const linkTag = (entry.match(/<link\b[^>]*>/i) || [""])[0];
+      const href = attrValue(linkTag, "href");
+      const idMatch = (href || "").match(/[?&]v=([^&]+)/);
+      const id = videoId || (idMatch ? idMatch[1] : "");
+      const thumbTag = (entry.match(/<(?:media:)?thumbnail\b[^>]*>/i) || [""])[0];
+      const thumbnail = attrValue(thumbTag, "url") || (id ? "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg" : "");
+      const authorBlock = (entry.match(/<author\b[\s\S]*?<\/author>/i) || [""])[0];
+      const channelName = youtubeEntryValue(authorBlock, "name") || channel.name;
+      const published = youtubeEntryValue(entry, "published");
+      const date = published ? new Date(published) : null;
+      if (!id || !title || !pattern.test(title)) return null;
+      if (type === "trailers" && /\b(song|lyric|jukebox|full movie|making of)\b/i.test(title)) return null;
+      return {
+        title: title,
+        channel: channelName,
+        thumbnail: thumbnail,
+        videoUrl: "https://www.youtube.com/watch?v=" + id,
+        publishedAt: date && !isNaN(date.getTime()) ? date.toISOString() : null,
+        source: "YouTube"
+      };
+    }).filter(Boolean);
+  }));
+  const results = feeds.flat().sort(function(a, b) {
+    return (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0);
+  }).slice(0, 12);
+  return {
+    type: type,
+    source: "Official YouTube channel RSS feeds",
+    channelsChecked: YOUTUBE_CHANNELS.length,
+    count: results.length,
+    results: results
+  };
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin") || "";
@@ -125,7 +191,7 @@ async function handle(request, env) {
   try {
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "Newzz4Bolly Widgets API", features: {
-        rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: Boolean(env.YOUTUBE_API_KEY)
+        rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: true, youtubeMode: "official-channel-rss-no-api-key"
       } }, 200, origin);
     }
     if (url.pathname === "/api/boxoffice") {
@@ -184,37 +250,12 @@ async function handle(request, env) {
       return json({ attribution: "Celebrity profile data and images supplied by TMDB. See themoviedb.org.", results: results }, 200, origin);
     }
     if (url.pathname === "/api/videos") {
-      if (!env.YOUTUBE_API_KEY) return json({ error: "YOUTUBE_API_KEY is not configured", results: [] }, 503, origin);
-      const yt = new URL("https://www.googleapis.com/youtube/v3/search");
-      yt.searchParams.set("part", "snippet"); yt.searchParams.set("type", "video");
-      yt.searchParams.set("maxResults", "8");
-      yt.searchParams.set("videoEmbeddable", "true");
-      yt.searchParams.set("safeSearch", "moderate");
-      yt.searchParams.set("regionCode", "IN");
-      yt.searchParams.set("relevanceLanguage", "hi");
       const videoType = (url.searchParams.get("type") || "trailers").toLowerCase();
-      const videoQueries = {
-        trailers: "Bollywood official movie trailer Hindi",
-        interviews: "Bollywood actor actress interview official",
-        songs: "Bollywood official Hindi film song",
-        ott: "Indian OTT official trailer Netflix Prime Video JioHotstar"
-      };
-      if (!Object.prototype.hasOwnProperty.call(videoQueries, videoType)) {
+      if (!["trailers", "interviews", "songs", "ott"].includes(videoType)) {
         return json({ error: "Unknown video category", results: [] }, 400, origin);
       }
-      yt.searchParams.set("q", videoQueries[videoType]);
-      yt.searchParams.set("key", env.YOUTUBE_API_KEY);
-      const response = await fetch(yt.toString(), { cf: { cacheTtl: 1800 } });
-      if (!response.ok) throw new Error("YouTube API returned HTTP " + response.status);
-      const data = await response.json();
-      const results = (data.items || []).map(function (item) {
-        return {
-          title: item.snippet.title, channel: item.snippet.channelTitle,
-          thumbnail: item.snippet.thumbnails && item.snippet.thumbnails.medium ? item.snippet.thumbnails.medium.url : "",
-          videoUrl: "https://www.youtube.com/watch?v=" + item.id.videoId
-        };
-      });
-      return json({ results: results }, 200, origin);
+      const data = await fetchYoutubeVideos(videoType);
+      return json(data, 200, origin);
     }
     return json({ error: "Not found" }, 404, origin);
   } catch (error) {
