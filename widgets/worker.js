@@ -137,7 +137,7 @@ async function fetchYoutubeVideos(type) {
   };
   const pattern = patterns[type];
   if (!pattern) throw new Error("Unknown video category");
-  const feeds = await Promise.all(YOUTUBE_CHANNELS.map(async function(channel) {
+  const feedResults = await Promise.allSettled(YOUTUBE_CHANNELS.map(async function(channel) {
     const feedUrl = "https://www.youtube.com/feeds/videos.xml?channel_id=" + channel.id;
     const response = await fetch(feedUrl, {
       headers: { "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly/1.0)" },
@@ -171,6 +171,8 @@ async function fetchYoutubeVideos(type) {
       };
     }).filter(Boolean);
   }));
+  const feeds = feedResults.filter(function(result) { return result.status === "fulfilled"; }).map(function(result) { return result.value; });
+  if (!feeds.length) throw new Error("Official YouTube channel feeds are temporarily unavailable");
   const results = feeds.flat().sort(function(a, b) {
     return (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0);
   }).slice(0, 12);
