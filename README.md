@@ -75,7 +75,8 @@ In Blogger, open the Newzz4Bolly dashboard and inspect the blog ID in the addres
 ## Current limitations
 - The article editor accepts HTML; review markup before saving.
 - Search description is sent as Blogger `customMetaData`; confirm how it appears in the chosen Blogger theme and search snippets.
-- The starter does not fetch or scrape source URLs. Paste source notes/facts into the editor so the model has an explicit factual basis.
+- Topic discovery reads RSS headlines and feed summaries; it does not crawl full publisher articles or bypass paywalls. Articles are generated only when the supplied feed record has enough detail. Always open and verify the source before publishing.
+- Automated image/GIF generation and image hosting are not included in this publisher build. Do not use unlicensed publisher images; add properly licensed or original images during editorial review.
 - Existing GitHub `index.html` and `CNAME` are not included or modified. To wire a dashboard link into the current site, first share the GitHub repository URL or the current site files.
 
 ## Homepage data widgets (new)
