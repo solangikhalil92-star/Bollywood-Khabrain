@@ -96,7 +96,7 @@ async function handle(request, env) {
   try {
     if (url.pathname === "/api/health") {
       return json({ ok: true, service: "Newzz4Bolly Widgets API", features: {
-        rssFeeds: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: Boolean(env.YOUTUBE_API_KEY)
+        rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), youtube: Boolean(env.YOUTUBE_API_KEY)
       } }, 200, origin);
     }
     if (url.pathname === "/api/feeds") {
