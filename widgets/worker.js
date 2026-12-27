@@ -5,7 +5,8 @@ const FEEDS = {
   previews: "https://www.bollywoodhungama.com/rss/movie-preview.xml",
   music: "https://www.bollywoodhungama.com/rss/music-review.xml",
   releases: "https://www.bollywoodhungama.com/rss/movie-release-date.xml",
-  boxoffice: "https://www.bollywoodhungama.com/rss/news-bo-special-analysis.xml"
+  boxoffice: "https://www.bollywoodhungama.com/rss/news-bo-special-analysis.xml",
+  ott: "https://news.google.com/rss/search?q=Bollywood+OTT+Netflix+Prime+Video+JioHotstar+web+series&hl=en-IN&gl=IN&ceid=IN:en"
 };
 const ALLOWED_ORIGIN = "https://newzz4bolly.blogspot.com";
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -62,7 +63,7 @@ function parseFeed(xml, type) {
       title: title.slice(0, 240), link: link,
       summary: decodeXml(description).slice(0, 280),
       publishedAt: date && !isNaN(date.getTime()) ? date.toISOString() : null,
-      category: type, source: "Bollywood Hungama"
+      category: type, source: type === "ott" ? "Google News" : "Bollywood Hungama"
     };
   }).filter(Boolean);
 }
@@ -102,6 +103,10 @@ async function handle(request, env) {
       const type = (url.searchParams.get("type") || "news").toLowerCase();
       const items = await fetchFeed(type);
       return json({ type: type, count: items.length, items: items }, 200, origin);
+    }
+    if (url.pathname === "/api/ott") {
+      const items = await fetchFeed("ott");
+      return json({ type: "ott", region: "India", count: items.length, items: items }, 200, origin);
     }
     if (url.pathname === "/api/trending") {
       const period = (url.searchParams.get("period") || "24h").toLowerCase();
@@ -148,7 +153,15 @@ async function handle(request, env) {
       if (!env.YOUTUBE_API_KEY) return json({ error: "YOUTUBE_API_KEY is not configured", results: [] }, 503, origin);
       const yt = new URL("https://www.googleapis.com/youtube/v3/search");
       yt.searchParams.set("part", "snippet"); yt.searchParams.set("type", "video");
-      yt.searchParams.set("maxResults", "8"); yt.searchParams.set("q", "Bollywood official movie trailer");
+      yt.searchParams.set("maxResults", "8");
+      const videoType = (url.searchParams.get("type") || "trailers").toLowerCase();
+      const videoQueries = {
+        trailers: "Bollywood official movie trailer",
+        interviews: "Bollywood celebrity interview official",
+        songs: "Bollywood official video song",
+        ott: "Indian OTT web series official trailer"
+      };
+      yt.searchParams.set("q", videoQueries[videoType] || videoQueries.trailers);
       yt.searchParams.set("key", env.YOUTUBE_API_KEY);
       const response = await fetch(yt.toString(), { cf: { cacheTtl: 1800 } });
       if (!response.ok) throw new Error("YouTube API returned HTTP " + response.status);
