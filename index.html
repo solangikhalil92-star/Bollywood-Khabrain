@@ -1325,8 +1325,9 @@ html .mobile .mobile-date-outer {
 <section class="bk-section"><div class="bk-heading"><h2>Movie Meter</h2><small>Popular Hindi cinema • TMDB</small></div><div class="bk-remote-grid" id="bkRemoteMovies"><div class="bk-remote-status">Configure the TMDB API key to load movie posters and ratings.</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Celeb Meter</h2><small>Popular acting profiles • TMDB</small></div><div class="bk-remote-grid" id="bkRemotePeople"><div class="bk-remote-status">Configure the TMDB API key to load celebrity profiles.</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Movie Reviews & Previews</h2><small>Editorial coverage</small></div><div class="bk-remote-grid" id="bkRemoteReviews"><div class="bk-remote-status">Loading review headlines...</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Featured Stories</h2><small>Features & specials</small></div><div class="bk-remote-grid" id="bkRemoteFeatures"><div class="bk-remote-status">Loading featured stories...</div></div></section><section class="bk-section"><div class="bk-heading"><h2>Music Reviews</h2><small>Soundtracks & music coverage</small></div><div class="bk-remote-grid" id="bkRemoteMusic"><div class="bk-remote-status">Loading music reviews...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Box Office Analysis</h2><small>Editorial analysis • not live collection figures</small></div><div class="bk-remote-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading box-office analysis headlines...</div></div></section>
-<section class="bk-section"><div class="bk-heading"><h2>Latest Movie Trailers</h2><small>YouTube search results</small></div><div class="bk-remote-grid" id="bkRemoteVideos"><div class="bk-remote-status">Optional YouTube API connection required.</div></div><p class="bk-remote-meta">Movie and celebrity data powered by TMDB. News headlines link to their original publisher.</p></section>
+<section class="bk-section"><div class="bk-heading"><h2>Latest Movie Trailers</h2><small>YouTube search results</small></div><div class="bk-remote-grid" id="bkRemoteVideos"><div class="bk-remote-status">Optional YouTube API connection required.</div></div><p class="bk-remote-meta">This product uses the TMDB API but is not endorsed or certified by TMDB. News headlines link to their original publisher.</p></section>
 
 </div>
 
@@ -1724,6 +1725,8 @@ function loadExternalModules(){
  loadRemoteCatalog("/api/movies?mode=popular","bkRemoteMovies",false);
  loadRemoteCatalog("/api/people","bkRemotePeople",true);
  loadRemoteFeed("reviews","bkRemoteReviews",6);
+ loadRemoteFeed("features","bkRemoteFeatures",6);
+ loadRemoteFeed("music","bkRemoteMusic",6);
  loadRemoteFeed("boxoffice","bkRemoteBoxOffice",6);
  loadRemoteVideos();
  const periods=$("bkTrendPeriods");

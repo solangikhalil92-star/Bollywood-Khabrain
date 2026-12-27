@@ -133,7 +133,7 @@ async function handle(request, env) {
     if (url.pathname === "/api/people") {
       const data = await tmdb("/person/popular?language=en-US&page=1", env);
       const results = (data.results || []).filter(function (person) {
-        return person.known_for_department === "Acting";
+        return person.known_for_department === "Acting" && (person.known_for || []).some(function (work) { return work.original_language === "hi"; });
       }).slice(0, 12).map(function (person) {
         return {
           id: person.id, name: person.name,
