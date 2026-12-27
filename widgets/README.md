@@ -4,7 +4,7 @@ Separate read-only Cloudflare Worker for Blogger homepage widgets. It does not r
 
 ## Endpoints
 - GET /api/health — configuration status.
-- GET /api/feeds?type=news|features|reviews|previews|music|releases|boxoffice|ott — short headline metadata and links from public RSS sources. The OTT feed uses Google News RSS search results and links to the original publishers.
+- GET /api/feeds?type=news|features|reviews|previews|music|releases|boxoffice|ott|celebs — short headline metadata and links from public RSS sources. OTT and celebrity feeds use Google News RSS search results and link to the original publishers.
 - GET /api/ott — OTT and web-series headlines (India-focused search).
 - GET /api/trending?period=live|12h|24h|3d — recent headlines filtered by publication time. This is a recency list, not a page-view popularity ranking.
 - GET /api/movies?mode=popular|upcoming|trending — movie metadata, ratings and posters from TMDB.
