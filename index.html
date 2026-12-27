@@ -1469,6 +1469,7 @@ html body .header-outer,html body .tabs-outer{background:#fff!important}
 <section class="bk-section"><div class="bk-heading"><h2>Movie Reviews & Previews</h2><small>Editorial coverage</small></div><div class="bk-remote-grid" id="bkRemoteReviews"><div class="bk-remote-status">Loading review headlines...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Featured Stories</h2><small>Features & specials</small></div><div class="bk-remote-grid" id="bkRemoteFeatures"><div class="bk-remote-status">Loading featured stories...</div></div></section><section class="bk-section"><div class="bk-heading"><h2>Music Reviews</h2><small>Soundtracks & music coverage</small></div><div class="bk-remote-grid" id="bkRemoteMusic"><div class="bk-remote-status">Loading music reviews...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Box Office Analysis</h2><small>Editorial analysis • not live collection figures</small></div><div class="bk-remote-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading box-office analysis headlines...</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>Celebrity News &amp; Updates</h2><small>Fresh entertainment headlines</small></div><div class="bk-remote-grid" id="bkRemoteCelebs"><div class="bk-remote-status">Loading celebrity updates...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>OTT &amp; Web Series Updates</h2><small>Streaming news • India</small></div><div class="bk-remote-grid" id="bkRemoteOTT"><div class="bk-remote-status">Loading OTT and web-series headlines...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Latest Movie Trailers</h2><small>YouTube search results</small></div><div class="bk-remote-grid" id="bkRemoteVideos"><div class="bk-remote-status">Optional YouTube API connection required.</div></div><p class="bk-remote-meta">This product uses the TMDB API but is not endorsed or certified by TMDB. News headlines link to their original publisher.</p></section>
 
@@ -1875,6 +1876,7 @@ function loadExternalModules(){
  loadRemoteFeed("music","bkRemoteMusic",6);
  loadRemoteFeed("boxoffice","bkRemoteBoxOffice",6);
  loadRemoteFeed("ott","bkRemoteOTT",8);
+ loadRemoteFeed("celebs","bkRemoteCelebs",8);
  loadRemoteVideos();
  const periods=$("bkTrendPeriods");
  if(periods)periods.addEventListener("click",function(event){
