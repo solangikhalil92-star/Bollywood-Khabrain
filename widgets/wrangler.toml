@@ -1,0 +1,6 @@
+name = "newzz4bolly-widgets"
+main = "worker.js"
+compatibility_date = "2026-12-27"
+
+[vars]
+SITE_ORIGIN = "https://newzz4bolly.blogspot.com"
