@@ -1498,7 +1498,7 @@ html body .header-outer,html body .tabs-outer{background:#fff!important}
 <section class="bk-section"><div class="bk-heading"><h2>Daily Box Office Collections</h2><small>India • ₹ crore • Source: Bollywood Hungama</small></div><div class="bk-boxoffice-updated" id="bkBoxOfficeUpdated">Fetching latest source update...</div><div class="bk-remote-grid bk-boxoffice-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading daily box-office figures...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Celebrity News &amp; Updates</h2><small>Fresh entertainment headlines</small></div><div class="bk-remote-grid" id="bkRemoteCelebs"><div class="bk-remote-status">Loading celebrity updates...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>OTT &amp; Web Series Updates</h2><small>Streaming news • India</small></div><div class="bk-remote-grid" id="bkRemoteOTT"><div class="bk-remote-status">Loading OTT and web-series headlines...</div></div></section>
-<section class="bk-section"><div class="bk-heading"><h2>Bollywood Videos</h2><small>Official YouTube results</small></div><div class="bk-periods bk-video-types" id="bkVideoTypes"><button type="button" data-video-type="trailers" class="active">TRAILERS</button><button type="button" data-video-type="interviews">INTERVIEWS</button><button type="button" data-video-type="songs">SONGS</button><button type="button" data-video-type="ott">OTT</button></div><div class="bk-remote-grid" id="bkRemoteVideos"><div class="bk-remote-status">Loading official Bollywood videos...</div></div><p class="bk-remote-meta">Video results are provided by YouTube. Movie metadata and artwork are supplied by TMDB.</p></section>
+<section class="bk-section"><div class="bk-heading"><h2>Bollywood Videos</h2><small>Latest videos from official Bollywood channels</small></div><div class="bk-periods bk-video-types" id="bkVideoTypes" role="tablist" aria-label="Bollywood video categories"><button type="button" role="tab" aria-selected="true" data-video-type="trailers" class="active">Trailers</button><button type="button" role="tab" aria-selected="false" data-video-type="interviews">Interviews</button><button type="button" role="tab" aria-selected="false" data-video-type="songs">Songs</button><button type="button" role="tab" aria-selected="false" data-video-type="ott">OTT</button></div><div class="bk-remote-grid" id="bkRemoteVideos" aria-live="polite"><div class="bk-remote-status">Loading latest trailers...</div></div><p class="bk-remote-meta">Videos open on YouTube. Results are fetched from public feeds of selected official studio channels.</p></section>
 
 </div>
 
@@ -1913,15 +1913,21 @@ async function loadRemoteCatalog(path,target,personMode){
 }
 async function loadRemoteVideos(type){
  const el=$("bkRemoteVideos");if(!el)return;
- el.innerHTML='<div class="bk-remote-status">Loading '+remoteEscape(type||"trailers")+'...</div>';
+ const category=type||"trailers";
+ el.innerHTML='<div class="bk-remote-status">Loading latest '+remoteEscape(category)+'...</div>';
  try{
-  const data=await remoteGet("/api/videos?type="+encodeURIComponent(type||"trailers"));
-  el.innerHTML=(data.results||[]).length?data.results.slice(0,8).map(function(v){
+  const data=await remoteGet("/api/videos?type="+encodeURIComponent(category));
+  const videos=Array.isArray(data.results)?data.results:[];
+  el.innerHTML=videos.length?videos.slice(0,8).map(function(v){
    const videoUrl=remoteEscape(remoteSafeUrl(v.videoUrl));
    const thumb=remoteEscape(remoteSafeUrl(v.thumbnail));
-   return '<article class="bk-remote-card bk-remote-video"><a href="'+videoUrl+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" src="'+thumb+'" alt="'+remoteEscape(v.title)+' thumbnail"><h3>'+remoteEscape(v.title)+'</h3></a><div class="bk-remote-meta">'+remoteEscape(v.channel)+'</div></article>';
-  }).join(""):'<div class="bk-remote-status">No videos available in this category right now.</div>';
- }catch(error){el.innerHTML='<div class="bk-remote-status">'+remoteEscape(error.message)+'</div>';}
+   return '<article class="bk-remote-card bk-remote-video"><a href="'+videoUrl+'" target="_blank" rel="noopener noreferrer"><img loading="lazy" decoding="async" src="'+thumb+'" alt="'+remoteEscape(v.title||"Bollywood video")+' thumbnail" onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/'+encodeURIComponent((v.videoUrl||"").split("v=")[1]||"")+'/hqdefault.jpg\'"><h3>'+remoteEscape(v.title||"Untitled video")+'</h3></a><div class="bk-remote-meta">'+remoteEscape(v.channel||"Official YouTube channel")+(v.publishedAt?' • '+remoteEscape(new Date(v.publishedAt).toLocaleDateString()):'')+'</div></article>';
+  }).join(""):'<div class="bk-remote-status">No recent '+remoteEscape(category)+' were found in the connected official channels. Choose another category or check again later.</div>';
+ }catch(error){
+  el.innerHTML='<div class="bk-remote-status">Videos could not load: '+remoteEscape(error.message)+' <button type="button" class="bk-video-retry">Retry</button></div>';
+  const retry=el.querySelector(".bk-video-retry");
+  if(retry)retry.addEventListener("click",function(){loadRemoteVideos(category);});
+ }
 }
 function loadExternalModules(){
  loadRemoteTrending("24h");
@@ -1937,6 +1943,16 @@ function loadExternalModules(){
  loadRemoteFeed("ott","bkRemoteOTT",8);
  loadRemoteFeed("celebs","bkRemoteCelebs",8);
  loadRemoteVideos();
+ const videoTypes=$("bkVideoTypes");
+ if(videoTypes)videoTypes.addEventListener("click",function(event){
+  const button=event.target.closest("button[data-video-type]");if(!button)return;
+  videoTypes.querySelectorAll("button[data-video-type]").forEach(function(item){
+   const selected=item===button;
+   item.classList.toggle("active",selected);
+   item.setAttribute("aria-selected",selected?"true":"false");
+  });
+  loadRemoteVideos(button.dataset.videoType);
+ });
  const periods=$("bkTrendPeriods");
  if(periods)periods.addEventListener("click",function(event){
   const button=event.target.closest("button[data-period]");if(!button)return;
@@ -2113,6 +2129,9 @@ loadExternalModules();
 #bollywood-khabrain .bk-movie-info p{padding:0!important;margin:9px 0 0;color:#c8c8c8!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.55}
 #bollywood-khabrain .bk-movie-info .bk-remote-meta{display:flex;justify-content:space-between;gap:8px;padding:0!important;color:#e8b75a!important;font-weight:800}
 #bollywood-khabrain .bk-video-types{display:flex;flex-wrap:wrap;gap:7px;margin:-5px 0 16px}
+#bollywood-khabrain .bk-video-types button{border-radius:3px;min-width:86px;text-transform:uppercase;letter-spacing:.5px}
+#bollywood-khabrain .bk-video-types button:focus-visible{outline:3px solid #e6b75a;outline-offset:2px}
+#bollywood-khabrain .bk-video-retry{margin-left:10px;padding:6px 12px;border:0;background:#ed1c24;color:#fff;font-weight:800;cursor:pointer}
 #bollywood-khabrain .bk-video-types button{border:1px solid #ddd;background:#fff;color:#333;padding:8px 12px;font-size:10px;font-weight:800;cursor:pointer}
 #bollywood-khabrain .bk-video-types button.active,#bollywood-khabrain .bk-video-types button:hover{background:#ed1c24;color:#fff;border-color:#ed1c24}
 #bollywood-khabrain .bk-remote-video img{width:100%;aspect-ratio:16/9;object-fit:cover}
