@@ -4,11 +4,12 @@ Separate read-only Cloudflare Worker for Blogger homepage widgets. It does not r
 
 ## Endpoints
 - GET /api/health — configuration status.
-- GET /api/feeds?type=news|features|reviews|previews|music|releases|boxoffice — short headline metadata and links from public Bollywood Hungama RSS feeds.
+- GET /api/feeds?type=news|features|reviews|previews|music|releases|boxoffice|ott — short headline metadata and links from public RSS sources. The OTT feed uses Google News RSS search results and links to the original publishers.
+- GET /api/ott — OTT and web-series headlines (India-focused search).
 - GET /api/trending?period=live|12h|24h|3d — recent headlines filtered by publication time. This is a recency list, not a page-view popularity ranking.
 - GET /api/movies?mode=popular|upcoming|trending — movie metadata, ratings and posters from TMDB.
 - GET /api/people — popular acting profiles from TMDB.
-- GET /api/videos — YouTube trailer search (optional).
+- GET /api/videos?type=trailers|interviews|songs|ott — YouTube search by video category (optional YouTube API key).
 
 RSS cards link to the original publisher and do not republish full articles. The box-office RSS feed contains editorial analysis, not verified live collection amounts. No collection figures are fabricated.
 
@@ -34,7 +35,7 @@ After deployment, replace API_BASE in the homepage script in index.html with you
 
 ## Limitations
 - No verified public live box-office figures API is configured; the box-office widget lists analysis headlines only.
-- RSS publication time is used for recency. There is no verified views-based trending, Celeb Meter or Film Meter ranking without a licensed analytics source.
+- RSS publication time is used for recency. There is no verified views-based trending, Celeb Meter or Film Meter ranking without a licensed analytics source. OTT headlines are news discovery, not a verified streaming availability catalogue. TMDB movie/celebrity images require a valid key, attribution, and any commercial-use permission required by TMDB; do not assume the free API tier permits a monetized site.
 
 ## Deploy directly from GitHub (no local setup)
 
