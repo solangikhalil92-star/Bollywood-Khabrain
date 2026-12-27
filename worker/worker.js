@@ -37,7 +37,7 @@ function parse(xml,source){return (xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:ite
 async function discover(){let rs=await Promise.allSettled(FEEDS.map(async(u,i)=>{let r=await fetch(u,{headers:{"user-agent":"Newzz4BollyPublisher/1.0"},cf:{cacheTtl:300}});if(!r.ok)throw Error("RSS HTTP "+r.status);return parse(await r.text(),i===2?"Bollywood Hungama":"Google News")}));let all=rs.filter(x=>x.status==="fulfilled").flatMap(x=>x.value),cut=Date.now()-30*3600000,seen=new Set();return all.filter(x=>{if(!x.publishedAt||Date.parse(x.publishedAt)<cut)return false;let k=x.title.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)).slice(0,18)}
 function similarity(a,b){let words=s=>new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(x=>x.length>3)),x=words(a),y=words(b);if(!x.size||!y.size)return 0;let n=0;x.forEach(w=>{if(y.has(w))n++});return n/Math.min(x.size,y.size)}
 async function freshTopic(env,topics){let old=[];try{old=JSON.parse(await env.PRIVATE_KV.get(HISTORY_KEY)||"[]")}catch(e){}return topics.find(t=>!old.some(o=>o.url===t.link||similarity(o.title,t.title)>=.72))||null}
-®
+
 
 
 // Generate and host three still illustrations plus one animated editorial GIF per article.
