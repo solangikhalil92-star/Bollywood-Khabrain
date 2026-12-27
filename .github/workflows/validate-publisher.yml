@@ -1,4 +1,5 @@
 name: Validate Publisher Worker
+# Syntax-only check for the separate publisher Worker.
 
 on:
   workflow_dispatch:
