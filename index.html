@@ -5,6 +5,32 @@
     <meta expr:content='data:blog.isMobile         ? &quot;width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0&quot;         : &quot;width=1100&quot;' name='viewport'/>
     <b:include data='blog' name='all-head-content'/>
     <title><data:blog.pageTitle/></title>
+    <meta name='theme-color' content='#ed1c24'/>
+    <script type='application/ld+json'>
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://newzz4bolly.blogspot.com/#organization",
+          "name": "NEWZZ4BOLLY",
+          "url": "https://newzz4bolly.blogspot.com/"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://newzz4bolly.blogspot.com/#website",
+          "url": "https://newzz4bolly.blogspot.com/",
+          "name": "NEWZZ4BOLLY",
+          "publisher": {"@id": "https://newzz4bolly.blogspot.com/#organization"},
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://newzz4bolly.blogspot.com/search?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        }
+      ]
+    }
+    </script>
 
     <b:skin><![CDATA[/*
 -----------------------------------------------
@@ -1443,6 +1469,7 @@ html body .header-outer,html body .tabs-outer{background:#fff!important}
 <section class="bk-section"><div class="bk-heading"><h2>Movie Reviews & Previews</h2><small>Editorial coverage</small></div><div class="bk-remote-grid" id="bkRemoteReviews"><div class="bk-remote-status">Loading review headlines...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Featured Stories</h2><small>Features & specials</small></div><div class="bk-remote-grid" id="bkRemoteFeatures"><div class="bk-remote-status">Loading featured stories...</div></div></section><section class="bk-section"><div class="bk-heading"><h2>Music Reviews</h2><small>Soundtracks & music coverage</small></div><div class="bk-remote-grid" id="bkRemoteMusic"><div class="bk-remote-status">Loading music reviews...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Box Office Analysis</h2><small>Editorial analysis • not live collection figures</small></div><div class="bk-remote-grid" id="bkRemoteBoxOffice"><div class="bk-remote-status">Loading box-office analysis headlines...</div></div></section>
+<section class="bk-section"><div class="bk-heading"><h2>OTT &amp; Web Series Updates</h2><small>Streaming news • India</small></div><div class="bk-remote-grid" id="bkRemoteOTT"><div class="bk-remote-status">Loading OTT and web-series headlines...</div></div></section>
 <section class="bk-section"><div class="bk-heading"><h2>Latest Movie Trailers</h2><small>YouTube search results</small></div><div class="bk-remote-grid" id="bkRemoteVideos"><div class="bk-remote-status">Optional YouTube API connection required.</div></div><p class="bk-remote-meta">This product uses the TMDB API but is not endorsed or certified by TMDB. News headlines link to their original publisher.</p></section>
 
 </div>
@@ -1794,7 +1821,8 @@ function remoteCard(item){
  const when=date?new Date(date).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"";
  const poster=item.poster?'<img class="bk-remote-poster" loading="lazy" src="'+remoteEscape(item.poster)+'" alt="'+title+' poster">':"";
  const rating=item.rating!==null&&item.rating!==undefined?'<span>★ '+remoteEscape(Number(item.rating).toFixed(1))+'</span>':"";
- return '<article class="bk-remote-card">'+poster+'<h3><a href="'+href+'" target="_blank" rel="noopener noreferrer">'+title+'</a></h3><p>'+summary+'</p><div class="bk-remote-meta">'+when+' '+rating+'</div></article>';
+ const source=item.source?' • Source: '+remoteEscape(item.source):"";
+ return '<article class="bk-remote-card">'+poster+'<h3><a href="'+href+'" target="_blank" rel="noopener noreferrer">'+title+'</a></h3><p>'+summary+'</p><div class="bk-remote-meta">'+when+' '+rating+source+'</div></article>';
 }
 async function loadRemoteFeed(type,target,limit){
  const el=$(target);if(!el)return;
@@ -1846,6 +1874,7 @@ function loadExternalModules(){
  loadRemoteFeed("features","bkRemoteFeatures",6);
  loadRemoteFeed("music","bkRemoteMusic",6);
  loadRemoteFeed("boxoffice","bkRemoteBoxOffice",6);
+ loadRemoteFeed("ott","bkRemoteOTT",8);
  loadRemoteVideos();
  const periods=$("bkTrendPeriods");
  if(periods)periods.addEventListener("click",function(event){
