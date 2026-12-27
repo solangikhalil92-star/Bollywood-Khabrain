@@ -267,29 +267,17 @@ async function fetchMovieNews(mode) {
     }
   }
 
-  let source = "Google News";
-  let items = googleItems;
-
-  // Publisher RSS fallback keeps the widget useful during Google News outages.
+  const source = "Google News";
+  const items = googleItems;
   if (!items.length) {
-    try {
-      const publisherItems = await fetchFeed("news");
-      const movieTerms = /\b(movie|film|actor|actress|star|box office|trailer|teaser|release|director|cinema|bollywood|OTT)\b/i;
-      items = publisherItems.filter(function(item) {
-        return movieTerms.test(item.title + " " + item.summary);
-      });
-      source = "Bollywood Hungama";
-    } catch (fallbackError) {
-      throw new Error("Google News is temporarily unavailable and Bollywood Hungama fallback failed: " +
-        (fallbackError && fallbackError.message ? fallbackError.message : "source unavailable"));
-    }
+    throw new Error("Google News is temporarily unavailable. No Bollywood Hungama fallback is configured.");
   }
 
   const results = items.map(function(item) {
     return {
       title: item.title, summary: item.summary, publishedAt: item.publishedAt,
       link: item.link, source: source,
-      sourceLabel: source === "Google News" ? "News coverage" : "Publisher news"
+      sourceLabel: "News coverage"
     };
   });
   const seen = new Set();
@@ -301,7 +289,7 @@ async function fetchMovieNews(mode) {
   }).slice(0, 12);
 
   if (!unique.length && googleError) {
-    throw new Error("Google News is temporarily unavailable; no matching movie stories were found in the publisher fallback.");
+    throw new Error("Google News is temporarily unavailable; no matching movie stories were found.");
   }
   return unique;
 }
