@@ -21,3 +21,12 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: widgets
           command: deploy
+      - name: Smoke-test deployed API
+        run: |
+          set -e
+          BASE="https://newzz4bolly-widgets.solangikhalil92.workers.dev"
+          curl --retry 5 --retry-delay 2 --retry-all-errors -fsS "$BASE/api/health"
+          curl --retry 5 --retry-delay 2 --retry-all-errors -fsS "$BASE/api/search?q=Bollywood%20news&limit=3" |
+            node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const d=JSON.parse(s);if(!Array.isArray(d.items)||!d.items.length)process.exit(1);console.log("Category search OK:",d.items.length,"items");});'
+          curl --retry 5 --retry-delay 2 --retry-all-errors -fsS "$BASE/api/gallery?q=celebrity%20photos" |
+            node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const d=JSON.parse(s);if(!Array.isArray(d.items))process.exit(1);console.log("Gallery API OK:",d.items.length,"images");});'
