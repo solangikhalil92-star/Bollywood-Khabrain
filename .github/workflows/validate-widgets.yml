@@ -20,7 +20,24 @@ jobs:
           node --check widgets/worker.js
           node --check worker/worker.js
       - name: Check Blogger XML template is well-formed
-        run: python -c "import xml.etree.ElementTree as ET; ET.parse('index.html'); print('Blogger XML is well-formed')"
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          # Blogger v2 themes intentionally use undeclared macro:/mexpr: prefixes.
+          # Add validation-only namespace declarations; do not change the theme file.
+          source = re.sub(
+              r"(<html\\b)",
+              r'\\1 xmlns:macro="urn:blogger:macro" xmlns:mexpr="urn:blogger:mexpr"',
+              source,
+              count=1,
+          )
+          ET.fromstring(source)
+          print("Blogger classic theme XML is well-formed (macro namespaces accounted for)")
+          PY
       - name: Prepare Blogger theme file
         run: cp index.html NEWZZ4BOLLY-Blogger-Theme.xml
       - name: Upload validated Blogger theme
