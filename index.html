@@ -1917,42 +1917,26 @@ head.appendChild(script);
     });
   }
 
-  /* Google News global results via AllOrigins proxy */
+  /* Global category results through the site's Cloudflare Worker (no public proxy). */
+  const WIDGETS_API = "https://newzz4bolly-widgets.solangikhalil92.workers.dev";
+
   function fetchGlobalPosts(label) {
-    return new Promise(function (resolve) {
-      const query = encodeURIComponent(label + " Bollywood");
-      const rssUrl = "https://news.google.com/rss/search?q=" +
-        query + "&hl=en-IN&gl=IN&ceid=IN:en";
-
-      const proxyUrl = "https://api.allorigins.win/raw?url=" +
-        encodeURIComponent(rssUrl);
-
-      fetch(proxyUrl)
-        .then(function (response) {
-          if (!response.ok) throw new Error("Global news feed error");
-          return response.text();
-        })
-        .then(function (xmlText) {
-          const xml = new DOMParser().parseFromString(xmlText, "text/xml");
-          const items = Array.from(xml.querySelectorAll("item"));
-
-          const posts = items.slice(0, MAX_POSTS).map(function (item) {
-            return {
-              title: cleanText(item.querySelector("title")?.textContent),
-              url: item.querySelector("link")?.textContent.trim() || "",
-              date: item.querySelector("pubDate")?.textContent || "",
-              source: "Google News"
-            };
-          }).filter(function (post) {
-            return post.title && post.url;
-          });
-
-          resolve(posts);
-        })
-        .catch(function () {
-          resolve([]);
-        });
-    });
+    const url = WIDGETS_API + "/api/search?q=" + encodeURIComponent(label + " Bollywood") + "&limit=" + MAX_POSTS;
+    return fetch(url, { headers: { "Accept": "application/json" } })
+      .then(function (response) {
+        if (!response.ok) throw new Error("Global news service returned HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        return (data.items || []).map(function (item) {
+          return {
+            title: item.title || "",
+            url: item.link || "",
+            date: item.publishedAt || "",
+            source: item.source || "Global News"
+          };
+        }).filter(function (post) { return post.title && post.url; });
+      });
   }
 
   function mergePosts(own, globalPosts) {
@@ -3037,16 +3021,35 @@ arrow.textContent=" ›";
 title.appendChild(heading);
 title.appendChild(arrow);
 
-grid.innerHTML='<div class="nzb-gallery-status">Fetching photos from your own posts...</div>';
+grid.innerHTML='<div class="nzb-gallery-status">Fetching photos from your website...</div>';
 
-if(cache[label]){
+if(Object.prototype.hasOwnProperty.call(cache,label)){
 showPosts(cache[label]);
 return;
 }
 
 loadBlogger(label).then(function(posts){
+if(posts && posts.length){
 cache[label]=posts;
 showPosts(posts);
+return;
+}
+grid.innerHTML='<div class="nzb-gallery-status">No matching website photos. Searching global sources...</div>';
+var api="https://newzz4bolly-widgets.solangikhalil92.workers.dev/api/gallery?q="+encodeURIComponent(label);
+return fetch(api,{headers:{"Accept":"application/json"}})
+.then(function(response){
+if(!response.ok)throw new Error("Global photo service returned HTTP "+response.status);
+return response.json();
+})
+.then(function(data){
+var globalPosts=(data.items||[]).map(function(item){
+return {title:item.title||label,url:item.url||SITE,image:item.image||"",source:item.source||"GLOBAL"};
+}).filter(function(item){return item.image;});
+cache[label]=globalPosts;
+showPosts(globalPosts);
+});
+}).catch(function(){
+grid.innerHTML='<div class="nzb-gallery-status">Photos could not load right now. Please try this category again.</div>';
 });
 }
 
