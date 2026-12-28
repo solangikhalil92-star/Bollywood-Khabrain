@@ -32,8 +32,10 @@ jobs:
           # Match the browser request made by the Blogger theme, including its Origin.
           curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
             --user-agent "$UA" --header "Origin: $ORIGIN" \
-            "$BASE/api/health" -o /tmp/health.json
-          node -e 'const fs=require("fs"); const raw=fs.readFileSync("/tmp/health.json","utf8"); if(raw.includes("Sign in ・ Cloudflare Access")) throw Error("Cloudflare Access is protecting the public widgets API. Exclude this Worker hostname from Access or add a public Bypass policy."); const d=JSON.parse(raw); if(d.ok!==true) throw Error("Health check did not return ok:true"); console.log("Health API OK");'
+            --dump-header /tmp/health.headers "$BASE/api/health" -o /tmp/health.json
+          echo "Health response headers:"; cat /tmp/health.headers
+          echo "Health response body preview:"; head -c 500 /tmp/health.json; echo
+          node -e 'const d=require("/tmp/health.json"); if(d.ok!==true) throw Error("Health check did not return ok:true"); console.log("Health API OK");'
 
           curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
             --user-agent "$UA" --header "Origin: $ORIGIN" \
