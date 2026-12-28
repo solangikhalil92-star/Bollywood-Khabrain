@@ -12,4 +12,4 @@ OPENAI_MODEL = "gpt-4.1-mini"
 # Set GOOGLE_REDIRECT_URI and BLOGGER_BLOG_ID in the Cloudflare dashboard.
 
 [triggers]
-crons = ["0 3 * * *"]
+crons = ["0 */2 * * *"]
