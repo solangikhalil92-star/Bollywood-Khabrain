@@ -5,7 +5,43 @@
     <meta expr:content='data:blog.isMobile         ? &quot;width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0&quot;         : &quot;width=1100&quot;' name='viewport'/>
     <b:include data='blog' name='all-head-content'/>
     <title><data:blog.pageTitle/></title>
-    <meta name='theme-color' content='#ed1c24'/>
+    <meta name='theme-color' content='#781d69'/><style>
+/* NEWZZ4BOLLY magazine header */
+#n4bHeader{font-family:Arial,Helvetica,sans-serif;position:relative;z-index:999;width:100%;color:#fff;background:#11101b;box-shadow:0 8px 30px rgba(20,10,35,.18)}
+#n4bHeader *{box-sizing:border-box}#n4bHeader a{text-decoration:none}
+#n4bHeader .topline{background:linear-gradient(90deg,#25103d,#781d69,#c52b53,#ef8b28);padding:9px 16px;text-align:center;font-size:11px;font-weight:800;letter-spacing:1.4px;color:#fff}
+#n4bHeader .topline span{color:#ffe5a5}
+#n4bHeader .brandrow{max-width:1240px;margin:auto;padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:22px}
+#n4bHeader .brand{display:flex;align-items:center;gap:13px;min-width:250px}
+#n4bHeader .mark{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#f8b43a,#ec3862 55%,#7926bd);font-size:26px;font-weight:1000;color:white;box-shadow:0 5px 20px #a62c6b55}
+#n4bHeader .brandname{font-size:clamp(23px,3vw,35px);font-weight:1000;letter-spacing:-1.5px;color:#fff;line-height:1}
+#n4bHeader .brandname b{background:linear-gradient(90deg,#ffc54c,#ff6482,#b78aff);background-clip:text;-webkit-background-clip:text;color:transparent}
+#n4bHeader .tagline{font-size:10px;color:#c7bfd4;margin-top:7px;letter-spacing:1.5px;font-weight:700}
+#n4bHeader .tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#n4bHeader .search{display:flex;align-items:center;border:1px solid #4c405a;border-radius:30px;overflow:hidden;background:#201a2c}
+#n4bHeader .search input{width:190px;max-width:35vw;border:0;outline:0;background:transparent;color:white;padding:11px 14px;font-size:12px}
+#n4bHeader .search button{border:0;background:linear-gradient(135deg,#f5b83b,#ed426b);color:#fff;padding:11px 15px;cursor:pointer;font-weight:900}
+#n4bHeader .social{display:flex;gap:6px}
+#n4bHeader .social a{width:31px;height:31px;display:grid;place-items:center;border:1px solid #4c405a;border-radius:50%;font-size:12px;font-weight:900;color:#e7d8f5;transition:.2s}
+#n4bHeader .social a:hover{background:#e83d70;color:#fff;transform:translateY(-2px)}
+#n4bHeader .account{display:flex;gap:7px}
+#n4bHeader .account a{font-size:11px;font-weight:900;padding:10px 13px;border-radius:7px;color:#fff;border:1px solid #5a4969}
+#n4bHeader .account .join{border:0;background:linear-gradient(110deg,#f6b83e,#e63e70,#9d40c6)}
+#n4bHeader .nav{background:linear-gradient(90deg,#7b1fa2,#be285e,#ed6b26);border-top:1px solid #ffffff22}
+#n4bHeader .navinner{max-width:1240px;margin:auto;display:flex;align-items:center;gap:0;padding:0 12px}
+#n4bHeader .nav a,#n4bHeader .dropbtn{display:block;color:white;font-size:11px;font-weight:900;letter-spacing:.35px;padding:15px 13px;white-space:nowrap;background:none;border:0;cursor:pointer}
+#n4bHeader .nav a:hover,#n4bHeader .drop:hover .dropbtn{background:#ffffff20}
+#n4bHeader .drop{position:relative}
+#n4bHeader .dropdown{display:none;position:absolute;left:0;top:100%;min-width:220px;background:#20172b;border:1px solid #4a3558;border-radius:0 0 10px 10px;box-shadow:0 14px 28px #0004;padding:7px}
+#n4bHeader .drop:hover .dropdown,#n4bHeader .drop:focus-within .dropdown{display:block}
+#n4bHeader .dropdown a{padding:11px 12px;border-radius:5px;color:#eadff5}
+#n4bHeader .dropdown a:hover{background:#8e2d91}
+#n4bHeader .hamb{display:none;background:#26152f;color:#fff;border:0;padding:12px 15px;font-size:18px}
+@media(max-width:900px){#n4bHeader .brandrow{align-items:flex-start;flex-direction:column}#n4bHeader .tools{justify-content:flex-start;width:100%}#n4bHeader .search input{max-width:none;width:min(50vw,260px)}#n4bHeader .navinner{flex-wrap:wrap}}
+@media(max-width:650px){#n4bHeader .brandrow{padding:16px}#n4bHeader .brand{min-width:0}#n4bHeader .mark{width:45px;height:45px;font-size:22px}#n4bHeader .social{display:none}#n4bHeader .navinner{display:none;flex-direction:column;align-items:stretch;padding:6px 12px}#n4bHeader .navinner.open{display:flex}#n4bHeader .hamb{display:block;width:100%;text-align:left}#n4bHeader .nav a,#n4bHeader .dropbtn{padding:12px}#n4bHeader .dropdown{position:static;box-shadow:none;border-radius:8px;margin:0 8px 8px}#n4bHeader .tools{gap:7px}#n4bHeader .account a{padding:9px 10px}}
+/* Keep legacy Blogger title hidden; custom header owns branding */
+.header-outer{display:none!important}
+</style>
     <script type='application/ld+json'>
     {
       "@context": "https://schema.org",
@@ -725,6 +761,27 @@ body{background:#f1f2f5!important;color:var(--nb-ink)!important;font-family:Aria
   </head>
 
   <body expr:class='&quot;loading&quot; + data:blog.mobileClass'>
+<div id="n4bHeader">
+<div class="topline">YOUR DAILY DOSE OF <span>BOLLYWOOD BUZZ</span> • FILM NEWS • STARS • TRAILERS • BOX OFFICE</div>
+<div class="brandrow">
+<a class="brand" href="/" aria-label="NEWZZ4BOLLY Home"><span class="mark">N4B</span><span><div class="brandname">NEWZZ<b>4</b>BOLLY</div><div class="tagline">THE SPOTLIGHT ON INDIAN CINEMA</div></span></a>
+<div class="tools">
+<form class="search" action="/search" method="get"><input name="q" type="search" placeholder="Search Bollywood stories..." aria-label="Search site"/><button type="submit" aria-label="Search">⌕</button></form>
+<div class="social"><a href="https://facebook.com/" aria-label="Facebook" target="_blank" rel="noopener">f</a><a href="https://instagram.com/" aria-label="Instagram" target="_blank" rel="noopener">◎</a><a href="https://youtube.com/" aria-label="YouTube" target="_blank" rel="noopener">▶</a><a href="https://x.com/" aria-label="X" target="_blank" rel="noopener">𝕏</a></div>
+<div class="account"><a href="https://accounts.google.com/" target="_blank" rel="noopener">SIGN IN</a><a class="join" href="https://accounts.google.com/signup" target="_blank" rel="noopener">SIGN UP ↗</a></div>
+</div>
+</div>
+<div class="nav"><button class="hamb" type="button" aria-expanded="false" onclick="var n=document.querySelector('#n4bHeader .navinner');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))">☰ &nbsp; EXPLORE NEWZZ4BOLLY</button>
+<nav class="navinner" aria-label="Main navigation">
+<a href="/">HOME</a>
+<div class="drop"><button class="dropbtn">BOLLYWOOD NEWS ▾</button><div class="dropdown"><a href="/search/label/Bollywood">All Bollywood News</a><a href="/search/label/Breaking%20News">Breaking News</a><a href="/search/label/Film%20Updates">Film Updates</a><a href="/search/label/Industry">Industry Buzz</a></div></div>
+<div class="drop"><button class="dropbtn">CELEBRITIES ▾</button><div class="dropdown"><a href="/search/label/Actors">Actors</a><a href="/search/label/Actresses">Actresses</a><a href="/search/label/Interviews">Interviews</a><a href="/search/label/Star%20News">Celebrity News</a></div></div>
+<div class="drop"><button class="dropbtn">MOVIES ▾</button><div class="dropdown"><a href="/search/label/Upcoming%20Movies">Upcoming Movies</a><a href="/search/label/Reviews">Movie Reviews</a><a href="/search/label/Trailers">Trailers & Teasers</a><a href="/search/label/OTT">OTT Releases</a></div></div>
+<div class="drop"><button class="dropbtn">BOX OFFICE ▾</button><div class="dropdown"><a href="/search/label/Box%20Office">Box Office Reports</a><a href="/search/label/Collections">Collections</a><a href="/search/label/Records">Records & Rankings</a></div></div>
+<div class="drop"><button class="dropbtn">MUSIC & MORE ▾</button><div class="dropdown"><a href="/search/label/Songs">Songs & Music</a><a href="/search/label/OTT%20News">OTT & Streaming</a><a href="/search/label/Events">Events & Awards</a><a href="/search/label/Entertainment">Entertainment</a></div></div>
+<a href="/search/label/Trending">TRENDING</a><a href="/p/about-us.html">ABOUT</a>
+</nav></div>
+</div>
   <b:section class='navbar' id='navbar' maxwidgets='2' name='Navbar' showaddelement='no'/>
 
   <b:if cond='data:blog.pageType == &quot;index&quot;'>
