@@ -60,9 +60,17 @@ function parseFeed(xml, type) {
     const pubDate = tagValue(block, "pubDate") || tagValue(block, "published") || tagValue(block, "updated") || tagValue(block, "date");
     const date = pubDate ? new Date(pubDate) : null;
     if (!title || !/^https?:\/\//i.test(link)) return null;
+    const imageTag = (block.match(/<(?:media:)?(?:thumbnail|content)\b[^>]*>/i) || [""])[0];
+    const image = attrValue(imageTag, "url") ||
+      attrValue((block.match(/<enclosure\b[^>]*>/i) || [""])[0], "url") ||
+      (function () {
+        const raw = description.match(/<img[^>]+src=["']([^"']+)["']/i);
+        return raw ? raw[1] : "";
+      })();
     return {
       title: title.slice(0, 240), link: link,
       summary: decodeXml(description).slice(0, 280),
+      image: image,
       publishedAt: date && !isNaN(date.getTime()) ? date.toISOString() : null,
       category: type, source: "Google News"
     };
@@ -148,6 +156,48 @@ function imageUrl(path, size) {
 
 function cleanHtmlText(value) {
   return String(value || "").replace(/<script\b[\s\S]*?<\/script>/gi," ").replace(/<style\b[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\s+/g," ").trim();
+}
+async function fetchSearch(query, limit) {
+  const q = String(query || "").trim().slice(0, 160);
+  if (!q) throw new Error("Search query is required");
+  const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) +
+    "&hl=en-IN&gl=IN&ceid=IN:en";
+  const response = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly-Search/1.0)",
+      "Accept": "application/rss+xml, application/xml, text/xml, */*"
+    },
+    cf: { cacheTtl: 600, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error("Google News search returned HTTP " + response.status);
+  const items = parseFeed(await response.text(), "search");
+  if (!items.length) throw new Error("No readable search results were returned");
+  return items.slice(0, Math.max(1, Math.min(Number(limit) || 12, 20)));
+}
+async function fetchGallery(query) {
+  const items = await fetchSearch(String(query || "Bollywood celebrity") + " photos", 10);
+  const results = await Promise.all(items.map(async function(item) {
+    let image = item.image || "";
+    if (!image) {
+      try {
+        const response = await fetch(item.link, {
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; Newzz4Bolly-Gallery/1.0)" },
+          cf: { cacheTtl: 1800 }
+        });
+        if (response.ok) {
+          const html = (await response.text()).slice(0, 600000);
+          const match = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i) ||
+            html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+          if (match) image = match[1].replace(/&amp;/g, "&");
+        }
+      } catch (e) {}
+    }
+    return image ? {
+      title: item.title, url: item.link, image: image,
+      source: item.source, publishedAt: item.publishedAt
+    } : null;
+  }));
+  return results.filter(Boolean).slice(0, 7);
 }
 async function fetchBoxOffice(){
   throw new Error("Verified box-office collection figures are not available from a first-party source. Showing news coverage instead of unverified numbers.");
@@ -304,6 +354,14 @@ async function handle(request, env) {
       return json({ ok: true, service: "Newzz4Bolly Widgets API", features: {
         rssFeeds: true, ottNews: true, tmdb: Boolean(env.TMDB_API_KEY), movieNews: true, movieNewsMode: "google-news-rss-no-api-key", youtube: true, youtubeMode: "official-channel-rss-no-api-key"
       } }, 200, origin);
+    }
+    if (url.pathname === "/api/search") {
+      const items = await fetchSearch(url.searchParams.get("q") || "", url.searchParams.get("limit"));
+      return json({ count: items.length, items: items }, 200, origin);
+    }
+    if (url.pathname === "/api/gallery") {
+      const items = await fetchGallery(url.searchParams.get("q") || "Bollywood celebrity");
+      return json({ count: items.length, items: items }, 200, origin);
     }
     if (url.pathname === "/api/boxoffice") {
       const data = await fetchBoxOffice();
