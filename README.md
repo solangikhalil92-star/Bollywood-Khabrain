@@ -109,7 +109,7 @@ The publisher source is `worker/worker.js`. It is deliberately separate from `wi
 Keep the existing publisher KV namespace so the encrypted Blogger OAuth connection remains available. In GitHub repository Settings → Secrets and variables → Actions, set:
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
-- `PRIVATE_KV_NAMESPACE_ID` — the ID of the existing KV namespace already bound to the live publisher.
+- `CLOUDFLARE_KV_NAMESPACE_ID` — the ID of the existing KV namespace already bound to the live publisher.
 
 The Cloudflare Worker must also have these existing secrets configured: `ADMIN_PASSWORD`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `OPENAI_API_KEY`. Set Worker variables `GOOGLE_REDIRECT_URI` and `BLOGGER_BLOG_ID`. The redirect URI must be the exact publisher Worker callback URL ending in `/oauth/callback`.
 
