@@ -852,8 +852,9 @@ head.appendChild(script);
 
       <!-- ACCOUNT BUTTONS -->
       <div class="bk-account">
-        <a href="/p/sign-in.html" class="bk-signin">Sign In</a>
-        <a href="/p/sign-up.html" class="bk-signup">Sign Up</a>
+        <a href="https://newzz4bolly-ai-news.solangikhalil92.workers.dev/account/sign-in" class="bk-signin">Sign In</a>
+        <a href="https://newzz4bolly-ai-news.solangikhalil92.workers.dev/account/sign-up" class="bk-signup">Sign Up</a>
+        <a href="https://newzz4bolly-ai-news.solangikhalil92.workers.dev/account/saved" class="bk-reading-list">Reading List</a>
       </div>
 
     </div>
@@ -4239,6 +4240,23 @@ loadLabel("Celeb Photos");
         document.body.className = document.body.className.replace(&#39;loading&#39;, &#39;&#39;);
       }, 10);
   </script>
+
+<script type='text/javascript'>
+(function () {
+  var body = document.querySelector('.post-body');
+  if (!body) return;
+  if (document.getElementById('bk-save-story')) return;
+  var titleNode = document.querySelector('.post-title');
+  var title = titleNode ? titleNode.textContent.trim() : document.title;
+  var link = document.createElement('a');
+  link.id = 'bk-save-story';
+  link.textContent = '♡ Save to Reading List';
+  link.href = 'https://newzz4bolly-ai-news.solangikhalil92.workers.dev/account/save?url=' + encodeURIComponent(window.location.href) + '&amp;title=' + encodeURIComponent(title);
+  link.style.cssText = 'display:inline-block;margin:12px 0 20px;padding:10px 15px;border:1px solid #d71936;border-radius:7px;color:#d71936;text-decoration:none;font-weight:700;';
+  body.insertBefore(link, body.firstChild);
+})();
+</script>
+
 </body>
 
 <macro:includable id='sections' var='col'>
