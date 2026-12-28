@@ -78,11 +78,20 @@ async function accountPage(mode="signin"){
 async function handle(req,env){let u=new URL(req.url),method=req.method;
  if(u.pathname==="/")return new Response("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NEWZZ4BOLLY Auto Publisher</title></head><body style=\"font:16px system-ui;max-width:700px;margin:60px auto;padding:20px;color:#222\"><h1>NEWZZ4BOLLY Auto Publisher</h1><p>The Worker automatically publishes source-led Bollywood articles to Blogger.</p><p>Articles are published automatically. Review the live post for factual accuracy.</p><p><a href=\"https://newzz4bolly.blogspot.com/\">Open NEWZZ4BOLLY Blogger</a></p></body></html>",{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
  if(u.pathname==="/admin")return page();
+ if(u.pathname==="/account/save"){
+  const target=u.searchParams.get("url")||"",title=u.searchParams.get("title")||"Bollywood story";
+  let parsed;try{parsed=new URL(target)}catch(_){return new Response("Invalid article URL.",{status:400})}
+  if(parsed.hostname!=="newzz4bolly.blogspot.com")return new Response("Only NEWZZ4BOLLY articles can be saved.",{status:400});
+  const user=await getUser(req,env);if(!user)return Response.redirect(new URL("/account/google/start?next="+encodeURIComponent(u.pathname+u.search),u),302);
+  const key=ACCOUNT_PREFIX+"bookmarks:"+user.sub,items=await env.PRIVATE_KV.get(key,{type:"json"})||[];
+  if(!items.some(x=>x.url===parsed.href)){items.unshift({url:parsed.href,title:title.slice(0,180),savedAt:new Date().toISOString()});await env.PRIVATE_KV.put(key,JSON.stringify(items.slice(0,500)))}
+  return Response.redirect(new URL("/account/saved",u),302);
+ }
  if(u.pathname==="/account"||u.pathname==="/account/sign-in"||u.pathname==="/account/sign-up")return accountPage("signin");
  if(u.pathname==="/account/saved")return accountPage("saved");
  if(u.pathname==="/account/google/start"){
   if(!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET||!env.GOOGLE_REDIRECT_URI||!env.SESSION_SECRET)return new Response("Account sign-in configuration is incomplete. Existing Google OAuth Worker settings are required.",{status:503});
-  const state=b64(crypto.getRandomValues(new Uint8Array(24)));await env.PRIVATE_KV.put(ACCOUNT_STATE_KEY,state,{expirationTtl:600});
+  const state=b64(crypto.getRandomValues(new Uint8Array(24))),next=u.searchParams.get("next")||"/account";await env.PRIVATE_KV.put(ACCOUNT_STATE_KEY,JSON.stringify({state,next:next.startsWith("/account")?next:"/account"}),{expirationTtl:600});
   const a=new URL("https://accounts.google.com/o/oauth2/v2/auth");a.search=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:env.GOOGLE_REDIRECT_URI,response_type:"code",scope:"openid email profile",access_type:"online",prompt:"select_account",state}).toString();return Response.redirect(a,302);
  }
  if(u.pathname.startsWith("/api/account/")){
@@ -102,8 +111,8 @@ async function handle(req,env){let u=new URL(req.url),method=req.method;
 
  if(u.pathname==="/api/login"&&method==="POST"){let b=await req.json();if(!env.ADMIN_PASSWORD||b.password!==env.ADMIN_PASSWORD)return json({error:"Invalid admin password"},401);return json({ok:true},200,{"set-cookie":COOKIE+"="+await session(env)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800"})}
  if(u.pathname==="/oauth/callback"){
- const state=u.searchParams.get("state"),accountState=await env.PRIVATE_KV.get(ACCOUNT_STATE_KEY);
- if(accountState&&state===accountState){
+ const state=u.searchParams.get("state"),accountRaw=await env.PRIVATE_KV.get(ACCOUNT_STATE_KEY);let accountState=null;try{accountState=accountRaw?JSON.parse(accountRaw):null}catch(_){}
+ if(accountState&&accountState.state===state){
   await env.PRIVATE_KV.delete(ACCOUNT_STATE_KEY);
   if(u.searchParams.get("error"))return new Response("Google sign-in was cancelled.",{status:400});
   const t=await tokenRequest({code:u.searchParams.get("code"),client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code"},env);
@@ -113,7 +122,7 @@ async function handle(req,env){let u=new URL(req.url),method=req.method;
   const user={sub:identity.sub,email:identity.email||"",name:identity.name||identity.given_name||"NEWZZ4BOLLY reader",picture:identity.picture||"",updatedAt:new Date().toISOString()};
   await env.PRIVATE_KV.put(ACCOUNT_PREFIX+"profile:"+identity.sub,JSON.stringify(user));
   const cookie=USER_COOKIE+"="+await makeUserSession(identity.sub,env)+"; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=2592000";
-  return new Response(null,{status:302,headers:{"location":new URL("/account",u).toString(),"set-cookie":cookie,"cache-control":"no-store"}});
+  return new Response(null,{status:302,headers:{"location":new URL(accountState.next||"/account",u).toString(),"set-cookie":cookie,"cache-control":"no-store"}});
  }
  let saved=await env.PRIVATE_KV.get(STATE_KEY);if(!saved||state!==saved)return new Response("OAuth state invalid or expired. Return to /admin.",{status:400});
  await env.PRIVATE_KV.delete(STATE_KEY);if(u.searchParams.get("error"))return new Response("Google authorization cancelled.",{status:400});
