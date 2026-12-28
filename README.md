@@ -3,7 +3,7 @@
 A separate Cloudflare Worker admin app for drafting original entertainment articles and sending reviewed posts to the Newzz4Bolly Blogger blog. It does **not** replace or modify the existing GitHub Pages `index.html` or `CNAME`.
 
 ## Included
-- `/admin` dashboard: sign-in, Blogger connection status, AI draft generation, editing, Blogger draft save, and deliberate publish action.
+- `/admin` dashboard: sign-in, Blogger connection status, AI draft generation, editing, and manual Blogger Draft saving. The separate daily automation publishes one reviewed-source article publicly.
 - Cloudflare Worker API: OpenAI article drafting and Blogger API integration.
 - Google OAuth with offline access; refresh token is encrypted before storage in Cloudflare KV.
 - No automatic bulk publishing. A human must review the article and choose Draft or Publish.
@@ -99,8 +99,8 @@ The publisher source is `worker/worker.js`. It is deliberately separate from `wi
 - `/admin`: password-protected editorial dashboard.
 - `/api/topics`: discovers recent Bollywood coverage from Google News RSS and Bollywood Hungama RSS.
 - `/api/generate`: generates an original, source-attributed article from a selected source record.
-- `/api/daily-draft`: creates one article from a fresh, non-duplicate topic and saves it to Blogger Drafts.
-- Scheduled trigger: `0 3 * * *` UTC (08:00 Pakistan time). It creates a Blogger Draft only; it never publishes automatically.
+- `/api/daily-draft`: creates one article from a fresh, non-duplicate topic and publishes it publicly to Blogger.
+- Scheduled trigger: `0 */2 * * *` UTC. The Worker checks every two hours and uses the Pakistan-local date guard to publish no more than one article per day. This scheduled path publishes publicly; manual dashboard saves remain drafts.
 - Recent topic URLs/titles are retained in the bound KV namespace to avoid repeats.
 - Google refresh tokens are encrypted with AES-GCM before being stored in KV.
 
