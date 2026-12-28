@@ -22,11 +22,20 @@ jobs:
           workingDirectory: widgets
           command: deploy
       - name: Smoke-test deployed API
+        env:
+          BASE: https://newzz4bolly-widgets.solangikhalil92.workers.dev
         run: |
-          set -e
-          BASE="https://newzz4bolly-widgets.solangikhalil92.workers.dev"
-          curl --retry 5 --retry-delay 2 --retry-all-errors -fsS "$BASE/api/health"
-          curl --retry 5 --retry-delay 2 --retry-all-errors -fsS "$BASE/api/search?q=Bollywood%20news&limit=3" |
-            node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const d=JSON.parse(s);if(!Array.isArray(d.items)||!d.items.length)process.exit(1);console.log("Category search OK:",d.items.length,"items");});'
-          curl --retry 5 --retry-delay 2 --retry-all-errors -fsS "$BASE/api/gallery?q=celebrity%20photos" |
-            node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const d=JSON.parse(s);if(!Array.isArray(d.items))process.exit(1);console.log("Gallery API OK:",d.items.length,"images");});'
+          set -euo pipefail
+
+          # Cloudflare may answer with a redirect; follow it before parsing JSON.
+          curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
+            "$BASE/api/health" -o /tmp/health.json
+          node -e 'const d=require("/tmp/health.json"); if(d.ok!==true) throw Error("Health check did not return ok:true"); console.log("Health API OK");'
+
+          curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
+            "$BASE/api/search?q=Bollywood%20news&limit=3" -o /tmp/search.json
+          node -e 'const d=require("/tmp/search.json"); if(!Array.isArray(d.items)||!d.items.length) throw Error("Search API returned no items"); console.log("Search API OK:",d.items.length,"items");'
+
+          curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
+            "$BASE/api/gallery?q=celebrity%20photos" -o /tmp/gallery.json
+          node -e 'const d=require("/tmp/gallery.json"); if(!Array.isArray(d.items)) throw Error("Gallery API response is invalid"); console.log("Gallery API OK:",d.items.length,"images");'
