@@ -57,11 +57,70 @@ async function publishArticle(env,a){return createBloggerPost(env,a,false)}
 async function updateDraft(env,id,a){let access=await bloggerToken(env),r=await fetch("https://www.googleapis.com/blogger/v3/blogs/"+encodeURIComponent(env.BLOGGER_BLOG_ID)+"/posts/"+encodeURIComponent(id),{method:"PATCH",headers:{"authorization":"Bearer "+access,"content-type":"application/json"},body:JSON.stringify({content:safeHtml(a.html)})}),d=await r.json();if(!r.ok)throw Error("Blogger draft image update failed (HTTP "+r.status+"): "+((d.error&&d.error.message)||JSON.stringify(d)));return d}
 function pakistanDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Karachi",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
 async function daily(env){let topics=await discover(),topic=await freshTopic(env,topics);if(!topic)throw Error("No new non-duplicate Bollywood topic found in recent feeds");let article=await draftArticle(env,topic),saved=await publishArticle(env,article),imageStatus="Published without images";try{let withImages=await addImages(env,article,topic);await updateDraft(env,saved.id,withImages);article=withImages;imageStatus="Published and enriched with three still images"}catch(e){console.error("Optional image enrichment failed after Blogger post was published:",e.message);imageStatus="Blogger post published; image enrichment failed: "+e.message}let old=[];try{old=JSON.parse(await env.PRIVATE_KV.get(HISTORY_KEY)||"[]")}catch(e){}old.unshift({title:article.title,url:topic.link,createdAt:new Date().toISOString(),postId:saved.id});await env.PRIVATE_KV.put(HISTORY_KEY,JSON.stringify(old.slice(0,100)));return{topic,article,saved,imageStatus}}
+
+const USER_COOKIE="n4b_user_session", ACCOUNT_STATE_KEY="account:oauth:state", ACCOUNT_PREFIX="account:";
+const SITE_ORIGIN="https://newzz4bolly.blogspot.com";
+function accountCors(origin){return origin===SITE_ORIGIN?{"access-control-allow-origin":SITE_ORIGIN,"access-control-allow-credentials":"true","access-control-allow-methods":"GET,POST,DELETE,OPTIONS","access-control-allow-headers":"content-type","vary":"Origin"}:{}}
+const accountJson=(d,status=200,headers={})=>new Response(JSON.stringify(d),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
+async function makeUserSession(sub,env){const payload=b64(enc.encode(JSON.stringify({sub,exp:Date.now()+30*86400000})));return payload+"."+await sign(payload,env.SESSION_SECRET)}
+async function getUser(req,env){const raw=(req.headers.get("cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith(USER_COOKIE+"="));if(!raw||!env.SESSION_SECRET)return null;const p=raw.slice(USER_COOKIE.length+1).split(".");if(p.length!==2||p[1]!==await sign(p[0],env.SESSION_SECRET))return null;try{const v=JSON.parse(dec.decode(un64(p[0])));return v.exp>Date.now()?{sub:v.sub}:null}catch(_){return null}}
+async function accountPage(mode="signin"){
+ const savedMode=mode==="saved";
+ return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEWZZ4BOLLY Account</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#182033;font:16px/1.55 Arial,sans-serif}.wrap{max-width:760px;margin:40px auto;padding:18px}.card{background:white;border:1px solid #e5e8ef;border-radius:18px;padding:26px;box-shadow:0 12px 35px #17213a0d}h1{margin:0 0 8px;font-size:28px}.muted{color:#667085}.btn{display:inline-block;border:0;border-radius:9px;padding:12px 18px;background:#d71936;color:white;text-decoration:none;font-weight:700;cursor:pointer}.item{padding:14px 0;border-bottom:1px solid #eceef2}.item a{color:#172033;font-weight:700;text-decoration:none}.item button{margin-left:10px;border:1px solid #ddd;background:white;border-radius:7px;padding:7px 10px;cursor:pointer}.nav{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}</style></head><body><main class="wrap"><section class="card"><h1>NEWZZ4BOLLY Account</h1><p class="muted">Sign in with Google to save Bollywood stories to your personal Reading List.</p><div id="status" class="muted">Checking account…</div><div id="actions"></div><div id="list"></div><p class="nav"><a href="${SITE_ORIGIN}/">Back to NEWZZ4BOLLY</a></p></section></main><script>
+ const statusEl=document.getElementById("status"),actions=document.getElementById("actions"),list=document.getElementById("list");
+ async function api(path,opts={}){const r=await fetch(path,{...opts,credentials:"include",headers:{"content-type":"application/json",...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request failed");return d}
+ async function load(){try{const d=await api("/api/account/bookmarks");list.innerHTML=d.bookmarks.length?d.bookmarks.map(x=>'<div class="item"><a href="'+String(x.url).replace(/&/g,"&amp;").replace(/"/g,"&quot;")+'" target="_blank" rel="noopener">'+String(x.title||x.url).replace(/</g,"&lt;")+'</a><button data-url="'+encodeURIComponent(x.url)+'">Remove</button></div>').join(""):"<p class='muted'>Your Reading List is empty. Save stories from NEWZZ4BOLLY.</p>";list.querySelectorAll("button").forEach(b=>b.onclick=async()=>{await api("/api/account/bookmarks",{method:"DELETE",body:JSON.stringify({url:decodeURIComponent(b.dataset.url)})});await load()})}catch(e){list.textContent=e.message}}
+ async function start(){try{const d=await api("/api/account/me");statusEl.textContent="Signed in as "+(d.user.name||d.user.email);actions.innerHTML='<div class="nav"><a class="btn" href="/account/saved">My Reading List</a><button class="btn" id="out">Sign out</button></div>';document.getElementById("out").onclick=async()=>{await api("/api/account/logout",{method:"POST"});location.href="/account/sign-in"};${savedMode?"await load();":""}}catch(e){statusEl.textContent="You are not signed in.";actions.innerHTML='<a class="btn" href="/account/google/start">Continue with Google</a>'}}
+ start();
+ </script></body></html>`,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+}
+
 async function handle(req,env){let u=new URL(req.url),method=req.method;
  if(u.pathname==="/")return new Response("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NEWZZ4BOLLY Auto Publisher</title></head><body style=\"font:16px system-ui;max-width:700px;margin:60px auto;padding:20px;color:#222\"><h1>NEWZZ4BOLLY Auto Publisher</h1><p>The Worker automatically publishes source-led Bollywood articles to Blogger.</p><p>Articles are published automatically. Review the live post for factual accuracy.</p><p><a href=\"https://newzz4bolly.blogspot.com/\">Open NEWZZ4BOLLY Blogger</a></p></body></html>",{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
  if(u.pathname==="/admin")return page();
+ if(u.pathname==="/account"||u.pathname==="/account/sign-in"||u.pathname==="/account/sign-up")return accountPage("signin");
+ if(u.pathname==="/account/saved")return accountPage("saved");
+ if(u.pathname==="/account/google/start"){
+  if(!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET||!env.GOOGLE_REDIRECT_URI||!env.SESSION_SECRET)return new Response("Account sign-in configuration is incomplete. Existing Google OAuth Worker settings are required.",{status:503});
+  const state=b64(crypto.getRandomValues(new Uint8Array(24)));await env.PRIVATE_KV.put(ACCOUNT_STATE_KEY,state,{expirationTtl:600});
+  const a=new URL("https://accounts.google.com/o/oauth2/v2/auth");a.search=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:env.GOOGLE_REDIRECT_URI,response_type:"code",scope:"openid email profile",access_type:"online",prompt:"select_account",state}).toString();return Response.redirect(a,302);
+ }
+ if(u.pathname.startsWith("/api/account/")){
+  const origin=req.headers.get("origin")||"",cors=accountCors(origin);
+  if(method==="OPTIONS")return new Response(null,{status:204,headers:cors});
+  if(origin&&origin!==SITE_ORIGIN)return accountJson({error:"Origin not allowed"},403);
+  const user=await getUser(req,env);
+  if(u.pathname==="/api/account/logout"&&method==="POST")return accountJson({ok:true},200,{...cors,"set-cookie":USER_COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0"});
+  if(!user)return accountJson({error:"Please sign in with Google first."},401,cors);
+  if(u.pathname==="/api/account/me"&&method==="GET"){const profile=await env.PRIVATE_KV.get(ACCOUNT_PREFIX+"profile:"+user.sub,{type:"json"});return accountJson({user:profile||{name:"Reader",email:""}},200,cors)}
+  const key=ACCOUNT_PREFIX+"bookmarks:"+user.sub;
+  if(u.pathname==="/api/account/bookmarks"&&method==="GET")return accountJson({bookmarks:await env.PRIVATE_KV.get(key,{type:"json"})||[]},200,cors);
+  if(u.pathname==="/api/account/bookmarks"&&method==="POST"){const b=await req.json();if(!b.url||!/^https:\/\/newzz4bolly\.blogspot\.com\//i.test(b.url))return accountJson({error:"Only NEWZZ4BOLLY article links can be saved."},400,cors);const items=await env.PRIVATE_KV.get(key,{type:"json"})||[],cleanUrl=new URL(b.url).href;if(!items.some(x=>x.url===cleanUrl)){items.unshift({url:cleanUrl,title:String(b.title||"Bollywood story").slice(0,180),savedAt:new Date().toISOString()});await env.PRIVATE_KV.put(key,JSON.stringify(items.slice(0,500)))}return accountJson({ok:true,bookmarks:items},200,cors)}
+  if(u.pathname==="/api/account/bookmarks"&&method==="DELETE"){const b=await req.json(),items=await env.PRIVATE_KV.get(key,{type:"json"})||[],next=items.filter(x=>x.url!==b.url);await env.PRIVATE_KV.put(key,JSON.stringify(next));return accountJson({ok:true,bookmarks:next},200,cors)}
+  return accountJson({error:"Not found"},404,cors);
+ }
+
  if(u.pathname==="/api/login"&&method==="POST"){let b=await req.json();if(!env.ADMIN_PASSWORD||b.password!==env.ADMIN_PASSWORD)return json({error:"Invalid admin password"},401);return json({ok:true},200,{"set-cookie":COOKIE+"="+await session(env)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=28800"})}
- if(u.pathname==="/oauth/callback"){let state=u.searchParams.get("state"),saved=await env.PRIVATE_KV.get(STATE_KEY);if(!saved||state!==saved)return new Response("OAuth state invalid or expired. Return to /admin.",{status:400});await env.PRIVATE_KV.delete(STATE_KEY);if(u.searchParams.get("error"))return new Response("Google authorization cancelled.",{status:400});let t=await tokenRequest({code:u.searchParams.get("code"),client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code"},env);if(!t.refresh_token)return new Response("Google did not return a refresh token. Revoke permission and reconnect with consent.",{status:400});await env.PRIVATE_KV.put(TOKEN_KEY,await encrypt(t.refresh_token,env));return Response.redirect(new URL("/admin?connected=1",u),302)}
+ if(u.pathname==="/oauth/callback"){
+ const state=u.searchParams.get("state"),accountState=await env.PRIVATE_KV.get(ACCOUNT_STATE_KEY);
+ if(accountState&&state===accountState){
+  await env.PRIVATE_KV.delete(ACCOUNT_STATE_KEY);
+  if(u.searchParams.get("error"))return new Response("Google sign-in was cancelled.",{status:400});
+  const t=await tokenRequest({code:u.searchParams.get("code"),client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code"},env);
+  if(!t.id_token)return new Response("Google did not return an identity token. Check OAuth scopes.",{status:400});
+  const vr=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(t.id_token)),identity=await vr.json();
+  if(!vr.ok||identity.aud!==env.GOOGLE_CLIENT_ID||!identity.sub)return new Response("Google identity verification failed.",{status:401});
+  const user={sub:identity.sub,email:identity.email||"",name:identity.name||identity.given_name||"NEWZZ4BOLLY reader",picture:identity.picture||"",updatedAt:new Date().toISOString()};
+  await env.PRIVATE_KV.put(ACCOUNT_PREFIX+"profile:"+identity.sub,JSON.stringify(user));
+  const cookie=USER_COOKIE+"="+await makeUserSession(identity.sub,env)+"; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=2592000";
+  return new Response(null,{status:302,headers:{"location":new URL("/account",u).toString(),"set-cookie":cookie,"cache-control":"no-store"}});
+ }
+ let saved=await env.PRIVATE_KV.get(STATE_KEY);if(!saved||state!==saved)return new Response("OAuth state invalid or expired. Return to /admin.",{status:400});
+ await env.PRIVATE_KV.delete(STATE_KEY);if(u.searchParams.get("error"))return new Response("Google authorization cancelled.",{status:400});
+ let t=await tokenRequest({code:u.searchParams.get("code"),client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,redirect_uri:env.GOOGLE_REDIRECT_URI,grant_type:"authorization_code"},env);
+ if(!t.refresh_token)return new Response("Google did not return a refresh token. Revoke permission and reconnect with consent.",{status:400});
+ await env.PRIVATE_KV.put(TOKEN_KEY,await encrypt(t.refresh_token,env));return Response.redirect(new URL("/admin?connected=1",u),302)
+}
  if(u.pathname==="/oauth/start"){if(!await authorized(req,env))return Response.redirect(new URL("/admin",u),302);let state=b64(crypto.getRandomValues(new Uint8Array(24)));await env.PRIVATE_KV.put(STATE_KEY,state,{expirationTtl:600});let a=new URL("https://accounts.google.com/o/oauth2/v2/auth");a.search=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:env.GOOGLE_REDIRECT_URI,response_type:"code",scope:"https://www.googleapis.com/auth/blogger",access_type:"offline",prompt:"consent",state}).toString();return Response.redirect(a,302)}
  if(u.pathname==="/api/logout"&&method==="POST")return json({ok:true},200,{"set-cookie":COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"});
  if(u.pathname.startsWith("/api/")){if(!await authorized(req,env))return json({error:"Sign in required"},401);
