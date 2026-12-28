@@ -26,16 +26,21 @@ jobs:
           BASE: https://newzz4bolly-widgets.solangikhalil92.workers.dev
         run: |
           set -euo pipefail
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          ORIGIN="https://newzz4bolly.blogspot.com"
 
-          # Cloudflare may answer with a redirect; follow it before parsing JSON.
+          # Match the browser request made by the Blogger theme, including its Origin.
           curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
+            --user-agent "$UA" --header "Origin: $ORIGIN" \
             "$BASE/api/health" -o /tmp/health.json
           node -e 'const d=require("/tmp/health.json"); if(d.ok!==true) throw Error("Health check did not return ok:true"); console.log("Health API OK");'
 
           curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
+            --user-agent "$UA" --header "Origin: $ORIGIN" \
             "$BASE/api/search?q=Bollywood%20news&limit=3" -o /tmp/search.json
           node -e 'const d=require("/tmp/search.json"); if(!Array.isArray(d.items)||!d.items.length) throw Error("Search API returned no items"); console.log("Search API OK:",d.items.length,"items");'
 
           curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
+            --user-agent "$UA" --header "Origin: $ORIGIN" \
             "$BASE/api/gallery?q=celebrity%20photos" -o /tmp/gallery.json
           node -e 'const d=require("/tmp/gallery.json"); if(!Array.isArray(d.items)) throw Error("Gallery API response is invalid"); console.log("Gallery API OK:",d.items.length,"images");'
