@@ -23,17 +23,15 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import re
           import xml.etree.ElementTree as ET
 
           source = Path("index.html").read_text(encoding="utf-8")
-          # Blogger v2 themes intentionally use undeclared macro:/mexpr: prefixes.
-          # Add validation-only namespace declarations; do not change the theme file.
-          source = re.sub(
-              r"(<html\b)",
-              r'\1 xmlns:macro="urn:blogger:macro" xmlns:mexpr="urn:blogger:mexpr"',
-              source,
-              count=1,
+          # Blogger v2 themes intentionally leave macro:/mexpr: prefixes undeclared.
+          # Add namespaces to the in-memory copy only, for strict XML validation.
+          source = source.replace(
+              "<html ",
+              '<html xmlns:macro="urn:blogger:macro" xmlns:mexpr="urn:blogger:mexpr" ',
+              1,
           )
           ET.fromstring(source)
           print("Blogger classic theme XML is well-formed (macro namespaces accounted for)")
