@@ -32,7 +32,9 @@ jobs:
           # Match the browser request made by the Blogger theme, including its Origin.
           curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
             --user-agent "$UA" --header "Origin: $ORIGIN" \
-            "$BASE/api/health" -o /tmp/health.json
+            --dump-header /tmp/health.headers "$BASE/api/health" -o /tmp/health.json
+          echo "Health response headers:"; cat /tmp/health.headers
+          echo "Health response body preview:"; head -c 500 /tmp/health.json; echo
           node -e 'const d=require("/tmp/health.json"); if(d.ok!==true) throw Error("Health check did not return ok:true"); console.log("Health API OK");'
 
           curl --location --retry 5 --retry-delay 2 --retry-all-errors --fail --silent --show-error \
