@@ -30,8 +30,8 @@ jobs:
           # Blogger v2 themes intentionally use undeclared macro:/mexpr: prefixes.
           # Add validation-only namespace declarations; do not change the theme file.
           source = re.sub(
-              r"(<html\\b)",
-              r'\\1 xmlns:macro="urn:blogger:macro" xmlns:mexpr="urn:blogger:mexpr"',
+              r"(<html\b)",
+              r'\1 xmlns:macro="urn:blogger:macro" xmlns:mexpr="urn:blogger:mexpr"',
               source,
               count=1,
           )
