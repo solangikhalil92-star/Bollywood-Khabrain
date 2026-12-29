@@ -4,7 +4,7 @@ compatibility_date = "2026-12-18"
 
 [[kv_namespaces]]
 binding = "PRIVATE_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "903f68d3822645b28171533fabe66597"
 
 [vars]
 BLOGGER_BLOG_NAME = "Newzz4Bolly"
