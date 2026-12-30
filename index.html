@@ -2506,10 +2506,10 @@ head.appendChild(script);
   var callback="bkTopFeatures_"+Date.now()+"_"+Math.floor(Math.random()*10000);
   var script=document.createElement("script");
   var done=false;
-  function clean(value){var el=document.createElement("div");el.innerHTML=value||"";return(el.textContent||el.innerText||"").replace(/\\s+/g," ").trim();}
+  function clean(value){var el=document.createElement("div");el.innerHTML=value||"";return(el.textContent||el.innerText||"").replace(/\s+/g," ").trim();}
   function linkOf(entry){var links=entry.link||[];for(var i=0;i<links.length;i++){if(links[i].rel==="alternate")return links[i].href;}return "";}
   function imageOf(entry){
-    if(entry.media$thumbnail&&entry.media$thumbnail.url)return entry.media$thumbnail.url.replace(/\\/s\\d+(-c)?\\//,"/s640/");
+    if(entry.media$thumbnail&&entry.media$thumbnail.url)return entry.media$thumbnail.url.replace(/\/s\d+(-c)?\//,"/s640/");
     var html=entry.content&&entry.content.$t?entry.content.$t:(entry.summary&&entry.summary.$t?entry.summary.$t:"");
     var match=html.match(/<img[^>]+src=["']([^"']+)["']/i);
     return match&&match[1]?match[1]:"";
