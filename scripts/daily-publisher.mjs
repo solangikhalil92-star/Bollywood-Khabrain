@@ -181,6 +181,11 @@ function safeHtml(value) {
     .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/javascript\s*:/gi, '');
 }
+function validateArticleLinks(html, evidence, internalLinks) {
+  const allowed = new Set([evidence.sourceUrl, ...internalLinks.map(item => item.url)]);
+  return String(html || '').replace(/<a\b([^>]*?)href=(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a>/gi,
+    (whole, before, quote, url, after, label) => allowed.has(url) ? whole : label);
+}
 function escapeHtml(value) {
   return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -345,6 +350,7 @@ async function prepare() {
     throw new Error('Article output missed required SEO fields; no post was published.');
   }
   if (article.searchDescription.length > 159) article.searchDescription = article.searchDescription.slice(0, 159).trim();
+  article.html = validateArticleLinks(article.html, evidence, internalLinks);
   const wordCount = stripHtml(article.html).split(/\s+/).filter(Boolean).length;
   if (wordCount < 450) throw new Error('Generated article was too thin (' + wordCount + ' words); no post was published.');
   article.labels = Array.isArray(article.labels) ? article.labels.slice(0, 6) : ['Bollywood News'];
