@@ -121,3 +121,33 @@ Before the first deployment, confirm the existing KV namespace ID and confirm th
 ### Article image pipeline
 
 Set `CF_ACCOUNT_ID` as a Worker variable and `CF_IMAGES_TOKEN` as a Worker secret. Give the token Cloudflare Images write permission. The Worker uses `OPENAI_IMAGE_MODEL` (default `gpt-image-2.6-flare`) to generate three 16:9 JPEG editorial illustrations plus a six-frame looping GIF, uploads all four assets to Cloudflare Images, and inserts their delivery URLs into the Blogger article HTML. `/api/status` reports missing image credentials so drafts are not saved without the requested visuals.
+
+
+## GitHub Actions Blogger publisher (new)
+
+The Blogger publishing automation runs in GitHub Actions; it does not deploy or call the Cloudflare Worker.
+
+- Workflow: .github/workflows/daily-blogger-publisher.yml
+- Script: scripts/daily-publisher.mjs
+- Schedule: daily at 08:00 Pakistan time (03:00 UTC).
+- A scheduled run publishes at most one public Blogger post per Pakistan calendar day.
+- Manual runs default to a safe preview. Select publish = true only when you want that manual run to publish publicly.
+- Required GitHub Actions secrets already configured for the Blogger connection: BLOGGER_BLOG_ID, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, BLOGGER_REFRESH_TOKEN, and OPENAI_API_KEY.
+
+### Editorial and SEO rules
+
+The generator researches recent Bollywood RSS topics and attempts to read the original source page. It skips weak or duplicate source material rather than inventing details. It creates original, reader-first articles with natural primary, secondary and long-tail keywords; semantic entities and related questions; direct answers; useful headings, bullets and FAQs; a search description; relevant Blogger internal links where available; and a link to the source.
+
+Each article receives three original AI-generated promotional-style editorial images: a landscape hero image, a horizontal banner-style image, and a vertical campaign-style image. Every image has descriptive alt text and a caption clarifying that it is an AI-generated editorial illustration, not an official film still or paid endorsement. Images are stored in this public repository and embedded using their raw GitHub URLs.
+
+The article HTML includes two AdSense placement markers: BK_AD_SLOT_HORIZONTAL and BK_AD_SLOT_VERTICAL. These are insertion points only; they do not display real AdSense ads until valid AdSense publisher and ad-slot code is supplied. Do not replace them with fabricated ad content.
+
+### Run and review
+
+1. Open the repository Actions tab.
+2. Select Bollywood Khabrain Daily Publisher.
+3. Choose Run workflow.
+4. Leave publish false for a safe preview, then download the bollywood-khabrain-article-preview artifact.
+5. Set publish true only when you intend to publish that run publicly.
+
+The scheduled workflow publishes publicly once per Pakistan calendar day when a sufficiently detailed, non-duplicate source is available. OpenAI text and image API usage may incur charges. Search ranking and AdSense approval are not guaranteed. The existing Cloudflare workflows and Worker files are left untouched until the GitHub publisher has been tested successfully.
