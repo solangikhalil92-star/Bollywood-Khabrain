@@ -19,8 +19,10 @@ jobs:
           BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
         run: |
           set -euo pipefail
-          for name in BLOGGER_BLOG_ID GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BLOGGER_REFRESH_TOKEN; do
-            if [ -z "${!name:-}" ]; then
+          for pair in "BLOGGER_BLOG_ID:$BLOGGER_BLOG_ID" "GOOGLE_CLIENT_ID:$GOOGLE_CLIENT_ID" "GOOGLE_CLIENT_SECRET:$GOOGLE_CLIENT_SECRET" "BLOGGER_REFRESH_TOKEN:$BLOGGER_REFRESH_TOKEN"; do
+            name="${pair%%:*}"
+            value="${pair#*:}"
+            if [ -z "$value" ]; then
               echo "::error::Missing GitHub Actions secret: $name"
               exit 1
             fi
