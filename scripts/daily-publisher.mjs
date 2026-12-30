@@ -143,9 +143,7 @@ async function getSourceEvidence(topic, allTopics = []) {
   const relatedResults = await Promise.allSettled(relatedCandidates.map(async item => {
     const page = await fetchText(item.link, { accept: 'text/html,application/xhtml+xml' });
     const relatedHtml = page.text || '';
-    const match = relatedHtml.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i)
-      || relatedHtml.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i);
-    const relatedText = stripHtml(match ? match[1] : relatedHtml).slice(0, 7000);
+    const relatedText = stripHtml(relatedHtml).slice(0, 7000);
     if (relatedText.length < 500) throw new Error('Insufficient related source text');
     const url = page.url.includes('news.google.com') ? item.link : page.url;
     return { title: item.title, publisher: item.sourceName, url, publishedAt: item.publishedAt, evidence: relatedText };
