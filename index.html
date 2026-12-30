@@ -2466,6 +2466,89 @@ head.appendChild(script);
 }
 </style>
 
+<style>
+#bk-top-features{max-width:1200px;width:100%;margin:28px auto 34px;padding:0 0 24px;color:#172033;font-family:Arial,Helvetica,sans-serif}
+#bk-top-features *{box-sizing:border-box}
+#bk-top-features a{color:inherit;text-decoration:none}
+#bk-top-features .bk-tf-head{display:flex;justify-content:space-between;align-items:end;gap:14px;border-bottom:3px solid #d7a63b;padding:0 0 12px;margin-bottom:18px}
+#bk-top-features .bk-tf-head h2{font-size:24px;line-height:1.2;font-weight:900;margin:0;text-transform:uppercase;color:#172033}
+#bk-top-features .bk-tf-head p{margin:5px 0 0;color:#778196;font-size:12px}
+#bk-top-features .bk-tf-all{font-size:12px;font-weight:800;color:#9a6816!important;white-space:nowrap}
+#bk-top-features .bk-tf-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+#bk-top-features .bk-tf-card{min-width:0;border:1px solid #e8ebf0;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 3px 12px rgba(16,24,39,.05);transition:transform .2s ease,box-shadow .2s ease}
+#bk-top-features .bk-tf-card:hover{transform:translateY(-3px);box-shadow:0 8px 22px rgba(16,24,39,.11)}
+#bk-top-features .bk-tf-image{display:block;aspect-ratio:16/10;background:#edf0f4;overflow:hidden}
+#bk-top-features .bk-tf-image img{width:100%;height:100%;object-fit:cover;display:block}
+#bk-top-features .bk-tf-copy{padding:13px}
+#bk-top-features .bk-tf-tag{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a16e18}
+#bk-top-features .bk-tf-card h3{font-size:15px;line-height:1.45;margin:7px 0 9px;font-weight:800;color:#182338}
+#bk-top-features .bk-tf-date{font-size:11px;color:#7b8494}
+#bk-top-features .bk-tf-empty{padding:22px;text-align:center;background:#f7f8fa;border:1px dashed #d7dce5;border-radius:9px;color:#687386;font-size:13px;grid-column:1/-1}
+@media(max-width:850px){#bk-top-features .bk-tf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#bk-top-features{margin:20px auto 25px}#bk-top-features .bk-tf-head h2{font-size:19px}#bk-top-features .bk-tf-grid{gap:11px}#bk-top-features .bk-tf-copy{padding:10px}#bk-top-features .bk-tf-card h3{font-size:13px}}
+</style>
+<section id="bk-top-features" aria-labelledby="bk-top-features-title">
+  <div class="bk-tf-head">
+    <div><h2 id="bk-top-features-title">Top Features Bollywood News</h2><p>Exclusive stories, celebrity insights and in-depth Bollywood features</p></div>
+    <a class="bk-tf-all" href="/search/label/Bollywood%20Features">VIEW ALL FEATURES &#8594;</a>
+  </div>
+  <div class="bk-tf-grid" id="bk-top-features-grid">
+    <div class="bk-tf-empty">Loading featured stories...</div>
+  </div>
+</section>
+<script>
+(function(){
+  "use strict";
+  var root=document.getElementById("bk-top-features");
+  var grid=document.getElementById("bk-top-features-grid");
+  if(!root||!grid)return;
+  var blog="https://newzz4bolly.blogspot.com";
+  var callback="bkTopFeatures_"+Date.now()+"_"+Math.floor(Math.random()*10000);
+  var script=document.createElement("script");
+  var done=false;
+  function clean(value){var el=document.createElement("div");el.innerHTML=value||"";return(el.textContent||el.innerText||"").replace(/\\s+/g," ").trim();}
+  function linkOf(entry){var links=entry.link||[];for(var i=0;i<links.length;i++){if(links[i].rel==="alternate")return links[i].href;}return "";}
+  function imageOf(entry){
+    if(entry.media$thumbnail&&entry.media$thumbnail.url)return entry.media$thumbnail.url.replace(/\\/s\\d+(-c)?\\//,"/s640/");
+    var html=entry.content&&entry.content.$t?entry.content.$t:(entry.summary&&entry.summary.$t?entry.summary.$t:"");
+    var match=html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    return match&&match[1]?match[1]:"";
+  }
+  function dateOf(entry){var raw=entry.published&&entry.published.$t;if(!raw)return "";var d=new Date(raw);return isNaN(d.getTime())?"":d.toLocaleDateString("en-US",{day:"numeric",month:"short",year:"numeric"});}
+  function finish(){if(done)return;done=true;clearTimeout(timer);if(script.parentNode)script.parentNode.removeChild(script);try{delete window[callback];}catch(e){window[callback]=undefined;}}
+  function showEmpty(message){grid.innerHTML="";var box=document.createElement("div");box.className="bk-tf-empty";box.textContent=message;grid.appendChild(box);}
+  var timer=setTimeout(function(){finish();showEmpty("Featured stories are taking longer to load. Please refresh the page.");},12000);
+  window[callback]=function(data){
+    finish();
+    var entries=data&&data.feed&&data.feed.entry?data.feed.entry:[];
+    if(!entries.length){showEmpty("No posts are labelled “Bollywood Features” yet. Add this label to feature articles to display them here.");return;}
+    grid.innerHTML="";
+    var list=[];
+    entries.slice(0,4).forEach(function(entry,index){
+      var title=clean(entry.title&&entry.title.$t);
+      var url=linkOf(entry);
+      if(!title||!url)return;
+      var image=imageOf(entry);
+      var card=document.createElement("article");card.className="bk-tf-card";
+      if(image){var imageLink=document.createElement("a");imageLink.className="bk-tf-image";imageLink.href=url;var img=document.createElement("img");img.src=image;img.alt=title;img.loading="lazy";imageLink.appendChild(img);card.appendChild(imageLink);}
+      var copy=document.createElement("div");copy.className="bk-tf-copy";
+      var tag=document.createElement("div");tag.className="bk-tf-tag";tag.textContent="Bollywood Feature";
+      var h=document.createElement("h3");var a=document.createElement("a");a.href=url;a.textContent=title;h.appendChild(a);
+      var date=document.createElement("div");date.className="bk-tf-date";date.textContent=dateOf(entry);
+      copy.append(tag,h,date);card.appendChild(copy);grid.appendChild(card);
+      list.push({"@type":"ListItem","position":list.length+1,"url":url,"name":title});
+    });
+    if(!list.length){showEmpty("No valid feature stories are available yet.");return;}
+    var schema=document.createElement("script");schema.type="application/ld+json";
+    schema.text=JSON.stringify({"@context":"https://schema.org","@type":"ItemList","name":"Top Features Bollywood News | Bollywood Khabrain","description":"Featured Bollywood stories, celebrity insights and in-depth entertainment coverage.","itemListOrder":"https://schema.org/ItemListOrderDescending","numberOfItems":list.length,"itemListElement":list});
+    document.head.appendChild(schema);
+  };
+  script.onerror=function(){finish();showEmpty("Featured stories could not be loaded right now.");};
+  script.src=blog+"/feeds/posts/default/-/Bollywood%20Features?alt=json-in-script&max-results=4&orderby=published&callback="+callback;
+  document.body.appendChild(script);
+})();
+</script>
+
 <div id="bk-home-news">
 
   <div class="bk-heading">
