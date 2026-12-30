@@ -1,116 +1,132 @@
 ---
-title: "Shah Rukh Khan's King Box Office: First Week Collection, Cast and Audience Response"
+title: "King Box Office Collection Day 7: Live Update, India Total and Cast"
 date: "2026-12-30"
 author: "Khalil Ahmed"
 category: "Bollywood News"
-slug: "shah-rukh-khan-king-box-office-first-week-collection"
-meta_title: "King Box Office Collection: Shah Rukh Khan Film's First Week Update"
-meta_description: "Shah Rukh Khan's King has crossed Rs 238 crore gross in India by Day 7 morning, according to reported trade estimates. Read its cast, box-office trend and what to watch next."
+slug: "king-box-office-collection-day-7-live-update"
+meta_title: "King Box Office Collection Day 7: Live India Update"
+meta_description: "King Day 7 box office update: see the latest live India estimate, Day 6 net total, worldwide figures, cast and collection trend with attributed sources."
 primary_keyword: "King box office collection"
 secondary_keywords:
-  - "Shah Rukh Khan King first week collection"
-  - "King movie worldwide box office"
-  - "King film cast"
-  - "King Day 7 box office"
-  - "Siddharth Anand King movie"
+  - "King Day 7 box office collection"
+  - "Shah Rukh Khan King India net collection"
+  - "King worldwide box office"
+  - "King movie cast"
+  - "Siddharth Anand King film"
 ---
 
-# Shah Rukh Khan's *King* Box Office: First Week Collection, Cast and Audience Response
+# King Box Office Collection Day 7: Live Update, India Total and Cast
 
-Shah Rukh Khan's *King* has entered its first week in cinemas with a strong reported box-office total. By the morning of December 30, 2026, the film had collected an estimated **Rs 238.20 crore gross in India**, including **Rs 198.64 crore net**, according to figures attributed to Sacnilk and reported by *The Financial Express*. Its reported worldwide gross had reached **Rs 383.68 crore by Day 6**. These are trade-tracker estimates, not audited final accounts, and may change as updated figures arrive.
+**By Khalil Ahmed | Bollywood News | Updated 30 December 2026**
 
-The Siddharth Anand-directed action thriller has drawn attention for its ensemble cast and for introducing Suhana Khan in a theatrical role. The key question now is whether *King* can maintain audience interest through its first full week and the New Year holiday period.
+Shah Rukh Khan's *King* is in its first week in cinemas. The latest published Day 6 report from Moneycontrol says the film collected an estimated **₹13.30 crore India net on Tuesday, 29 December**, taking its India net total to **₹198.20 crore**. Moneycontrol also reported that the film was nearing the ₹400 crore worldwide-gross milestone. These are trade estimates, not audited producer accounts.
 
-<!-- FEATURE IMAGE: Upload an original, rights-cleared cinematic illustration. Do not use an unofficial image as the film's actual poster. -->
-<!-- <img src="REPLACE_WITH_BLOGGER_IMAGE_URL" alt="Editorial illustration representing the scale and excitement around Shah Rukh Khan's King box office run" /> -->
+On Day 7 (Wednesday, 30 December), Bollywood Hungama's live tracker showed an India collection estimate of **₹3.87 crore at the time its page was checked**, with 7,758 shows and 11.36% occupancy. This is a running live figure, not a final Day 7 total. It must not be added to the Day 6 net total because the live tracker figure and the cumulative net figure are not clearly presented as the same collection measure.
 
-## King box office collection: Day 7 update
+<!-- FEATURE IMAGE: Upload an original, rights-cleared image to Blogger, then replace the URL below. Do not hotlink an unlicensed film poster. -->
+<img src="REPLACE_WITH_BLOGGER_UPLOADED_FEATURE_IMAGE_URL" alt="Editorial feature image for Bollywood Khabrain's King box office collection Day 7 report" style="display:block;width:100%;height:auto;" />
 
-As reported on December 30 morning, *King* had reached an estimated Rs 238.20 crore gross and Rs 198.64 crore net in India. The same report placed its worldwide gross at Rs 383.68 crore through Day 6.
+## King box office collection: Day 7 live update
 
-| Box-office measure | Reported figure | Reporting point |
+Bollywood Hungama's Day 7 page showed a live India collection estimate of ₹3.87 crore when checked on 30 December 2026. Its tracker also displayed 7,758 shows, 182,752 tickets sold and 11.36% overall occupancy. Because the page is live, these figures can change as more shows are reported and the day progresses.
+
+For the completed Day 6 report, Moneycontrol reported ₹13.30 crore India net on 29 December and a cumulative India net total of ₹198.20 crore. The same report described the film as approaching ₹400 crore worldwide. Treat these as provisional trade figures.
+
+| Measure | Reported figure | Status / reporting point |
 |---|---:|---|
-| India gross | Rs 238.20 crore | Day 7 morning, Dec 30 |
-| India net | Rs 198.64 crore | Day 7 morning, Dec 30 |
-| Worldwide gross | Rs 383.68 crore | Through Day 6 |
+| Day 6 India net | ₹13.30 crore | Moneycontrol report, 29 Dec |
+| India net total through Day 6 | ₹198.20 crore | Moneycontrol report, 29 Dec |
+| Day 7 India live estimate | ₹3.87 crore | Bollywood Hungama live tracker, checked 30 Dec |
+| Day 7 shows in live tracker | 7,758 | Live tracker snapshot |
+| Day 7 occupancy in live tracker | 11.36% | Live tracker snapshot |
 
-Box-office terms matter when comparing films. **India net** is the amount after the applicable entertainment tax deductions, while **India gross** includes those taxes. Worldwide gross combines reported earnings from India and overseas markets. Different trackers may update at different times, so figures should always be compared using the same reporting cut-off.
+**Important:** Do not treat the Day 7 live estimate as a final collection or add it to the Day 6 India net total. Box-office trackers can display gross, net, advance-booking and live estimates differently. The reporting measure and timestamp must match before totals are combined.
 
-*The Financial Express*, citing Sacnilk, reported that the film earned approximately Rs 15.35 crore net on Monday and Rs 13.30 crore net on Tuesday. That weekday movement is worth watching: a film's opening weekend can be driven by anticipation, while weekday collections offer a clearer indication of how well it is holding its audience.
+## Day-wise India net collection reported by Sacnilk
+
+Sacnilk's Day 6 page listed the following completed-day India net figures through Day 5. Moneycontrol separately reported Day 6 at ₹13.30 crore. These are estimates and may be revised.
+
+| Day | Date | India net estimate |
+|---|---|---:|
+| Day 1 | 24 Dec | ₹49.25 crore |
+| Day 2 | 25 Dec | ₹45.75 crore |
+| Day 3 | 26 Dec | ₹36.55 crore |
+| Day 4 | 27 Dec | ₹38.00 crore |
+| Day 5 | 28 Dec | ₹14.60 crore on Sacnilk's Day 6 page |
+| Day 6 | 29 Dec | ₹13.30 crore reported by Moneycontrol |
+
+Sacnilk's Day 5 page later showed a revised Day 5 estimate of ₹15.35 crore. This illustrates why totals can differ between update times and trackers. For clarity, this article does not calculate a new combined total from figures with different reporting snapshots.
+
+## What the box-office numbers mean
+
+**India net** is the reported domestic collection after applicable entertainment taxes. **India gross** includes those taxes. **Worldwide gross** combines reported India and overseas gross collections. These measures are not interchangeable.
+
+When comparing two films, use the same territory, collection type and number of days. A worldwide gross figure should not be compared directly with another film's India net figure.
+
+<!-- HORIZONTAL IMAGE: Upload a rights-cleared original editorial banner to Blogger and replace the URL. -->
+<img src="REPLACE_WITH_BLOGGER_UPLOADED_HORIZONTAL_IMAGE_URL" alt="Bollywood Khabrain horizontal editorial banner for Shah Rukh Khan King box office coverage" style="display:block;width:100%;height:auto;" />
 
 ## Why King is attracting attention
 
-There are several reasons the film has become a major talking point in Bollywood entertainment news:
+The film has drawn attention for its lead star, director and ensemble cast. Shah Rukh Khan headlines the action thriller, while Siddharth Anand is credited as its director. Suhana Khan's presence has also brought interest from viewers following her move into theatrical films.
 
-- **Shah Rukh Khan's return to cinemas:** The star-led action thriller has been one of the year's closely watched Hindi releases.
-- **Siddharth Anand's direction:** The filmmaker's association with large-scale action cinema has helped shape expectations around the project.
-- **A large ensemble:** The reported cast includes Shah Rukh Khan, Suhana Khan, Deepika Padukone, Rani Mukerji, Abhishek Bachchan, Arshad Warsi, Jackie Shroff, Raghav Juyal, Jaideep Ahlawat and Abhay Verma.
-- **Holiday-season competition:** The film is sharing audience attention with major international releases and other Indian titles.
-
-These factors help explain the interest, but they do not guarantee the film's final box-office outcome. Sustained collections, audience word of mouth and the number of available shows will all matter.
-
-## King cast and the film's theatrical appeal
-
-The ensemble is one of the film's main talking points. Shah Rukh Khan leads the cast, while Suhana Khan's theatrical introduction has added interest among viewers following the next generation of Hindi-film performers. Deepika Padukone, Rani Mukerji, Abhishek Bachchan, Arshad Warsi and Jackie Shroff add further star presence.
-
-A large cast can broaden a film's appeal, but screen time, character development and the way the story uses its performers ultimately shape audience response. Viewers looking for confirmed plot details should rely on the film's official synopsis and released promotional material rather than unverified social-media claims.
-
-## King vs Dhurandhar: why the comparison needs context
-
-Online comparisons between *King* and *Dhurandhar* are understandable because both titles have attracted substantial box-office attention. However, a fair comparison needs the same number of days, the same territory and the same collection type.
-
-For example, *The Financial Express* reported *King* at Rs 238.20 crore India gross by the morning of its seventh day. The article compared this with the first *Dhurandhar* film's first-week India gross of Rs 248.7 crore and *Dhurandhar 2*'s much larger extended first-week total. These are not identical release windows, so they should not be treated as a direct like-for-like contest.
-
-The useful takeaway is not simply which title is ahead. It is how each film performs after its opening period, how quickly collections change on weekdays, and whether the audience base expands beyond the first wave of fans.
+The reported ensemble includes Shah Rukh Khan, Suhana Khan, Deepika Padukone, Rani Mukerji, Abhishek Bachchan, Anil Kapoor, Arshad Warsi, Jackie Shroff, Jaideep Ahlawat, Raghav Juyal and Abhay Verma. Readers should consult official film credits for the final credited cast and character details.
 
 ## What could influence King's next box-office update?
 
-The next few days will help show whether *King* can maintain its momentum. Readers should watch:
+The next few days will help establish whether the film can maintain its first-week momentum. The most useful indicators are:
 
-1. **Weekday hold:** A smaller decline after the opening weekend can indicate steady audience interest.
-2. **Show count and occupancy:** Collection totals are affected by how many screens and shows a film receives.
-3. **New Year competition:** New releases can divide available screens and audience spending.
-4. **Overseas performance:** International markets can make a meaningful difference to a film's worldwide gross.
-5. **Updated trade estimates:** Early figures are provisional and may be revised by trackers.
+1. **Weekday hold:** Completed-day collections show how the film performs after its opening weekend.
+2. **Show count and occupancy:** Both affect the number of tickets that can be sold.
+3. **Holiday audience demand:** The New Year period may influence cinema attendance.
+4. **Overseas collections:** International markets contribute to worldwide gross.
+5. **Consistent reporting:** Comparisons are meaningful only when sources use the same collection measure and reporting cut-off.
 
-No reliable final verdict should be made from one day's numbers. A more meaningful assessment will come after the first full week and the following weekend.
+A final commercial verdict would be premature. Box-office gross alone does not establish a film's profit; distribution shares, costs and other revenue streams also matter.
 
-## Where to follow verified King updates
+## King cast and film details
 
-For the latest developments, readers can check the [Bollywood Khabrain homepage](https://newzz4bolly.blogspot.com/) for related entertainment coverage and consult established outlets such as [The Financial Express](https://www.financialexpress.com/life/entertainment-srk-vs-ranveer-singh-how-kings-opening-box-office-week-stacks-up-against-dhurandhar-4421993/) and [The Indian Express Bollywood section](https://indianexpress.com/section/entertainment/bollywood/). The film's official production and distribution channels should be used for confirmed promotional announcements.
+*King* is directed by Siddharth Anand and was reported to have opened in cinemas on 24 December 2026. The reported cast includes Shah Rukh Khan, Suhana Khan, Deepika Padukone, Rani Mukerji, Abhishek Bachchan, Anil Kapoor, Arshad Warsi, Jackie Shroff, Jaideep Ahlawat, Raghav Juyal and Abhay Verma.
 
-<!-- HORIZONTAL PROMOTIONAL CREATIVE: Add a clearly labelled site promo banner, not an imitation of a paid advertisement. -->
-<!-- <img src="REPLACE_WITH_HORIZONTAL_IMAGE_URL" alt="Bollywood Khabrain entertainment coverage banner featuring movie news, celebrity updates and box-office stories" /> -->
-
-<!-- VERTICAL PROMOTIONAL CREATIVE: Use as a sidebar or mobile promo, clearly branded as a Bollywood Khabrain editorial promotion. -->
-<!-- <img src="REPLACE_WITH_VERTICAL_IMAGE_URL" alt="Vertical Bollywood Khabrain promotional graphic inviting readers to explore movie, celebrity and OTT updates" /> -->
+<!-- VERTICAL IMAGE: Upload a rights-cleared original portrait editorial graphic to Blogger and replace the URL. -->
+<img src="REPLACE_WITH_BLOGGER_UPLOADED_VERTICAL_IMAGE_URL" alt="Vertical Bollywood Khabrain editorial graphic about King movie cast and box office news" style="display:block;width:100%;max-width:520px;height:auto;margin:16px auto;" />
 
 ## Frequently asked questions
 
-### What is King's India box-office collection on Day 7?
+### What is King's Day 7 box-office collection?
 
-The *Financial Express* report published on December 30, 2026, put the film at an estimated Rs 238.20 crore gross and Rs 198.64 crore net in India by the morning of Day 7. These are provisional trade estimates.
+Bollywood Hungama's live tracker showed ₹3.87 crore for Day 7 when checked on 30 December 2026. This was a live estimate, not a final day-end figure.
+
+### What was King's Day 6 India net collection?
+
+Moneycontrol reported an estimated ₹13.30 crore India net on Day 6, 29 December 2026.
+
+### What was King's India net total after Day 6?
+
+Moneycontrol reported approximately ₹198.20 crore India net through Day 6. This is a trade estimate.
 
 ### What is King's worldwide box-office collection?
 
-The same report listed a worldwide gross of Rs 383.68 crore through Day 6. A later update may show a different total.
+Moneycontrol described the film as nearing ₹400 crore worldwide in its 30 December report. The precise worldwide figure can vary by tracker and reporting cut-off, so this article avoids presenting an unverified final total.
 
 ### Who directed King?
 
 *King* is directed by Siddharth Anand.
 
-### Who stars in King with Shah Rukh Khan?
+### Who stars in King?
 
-The reported ensemble includes Suhana Khan, Deepika Padukone, Rani Mukerji, Abhishek Bachchan, Arshad Warsi, Jackie Shroff, Raghav Juyal, Jaideep Ahlawat and Abhay Verma, alongside Shah Rukh Khan.
-
-### Is King a hit or a flop?
-
-It is too early to give a definitive verdict from the reported first-week figures alone. A film's commercial result depends on its final theatrical run, distribution economics, costs and other revenue streams. Trade estimates should not be treated as a confirmed profit statement.
+The reported ensemble includes Shah Rukh Khan, Suhana Khan, Deepika Padukone, Rani Mukerji, Abhishek Bachchan, Anil Kapoor, Arshad Warsi, Jackie Shroff, Jaideep Ahlawat, Raghav Juyal and Abhay Verma.
 
 ### Are King's box-office figures official?
 
-The figures quoted here are trade-tracker estimates reported by news outlets. They are not audited statements released by the film's producers, and totals can vary between trackers.
+The numbers cited here are estimates from trade trackers and media reports. They are not audited statements issued by the film's producers.
 
----
+## Sources and further reading
 
-**Editorial note:** This article was independently written from the cited reporting. Box-office numbers are attributed, estimates are labelled as estimates, and no unverified quotes or plot claims have been added. Update the figures and date stamp before republishing this time-sensitive story.
+- [Moneycontrol: King box office collection Day 6](https://www.moneycontrol.com/entertainment/king-box-office-collection-day-6-shah-rukh-khan-starrer-earns-rs-198-20-cr-net-inches-closer-to-rs-400-crore-worldwide-article-14113406.html)
+- [Bollywood Hungama: King Day 7 live box-office tracker](https://www.bollywoodhungama.com/movie/king/box-office/day-7/)
+- [Sacnilk: King Day 6 box-office tracker](https://www.sacnilk.com/quicknews/King_2026_Box_Office_Collection_Day_6)
+- [The Financial Express: Entertainment coverage](https://www.financialexpress.com/)
+- [Bollywood Khabrain homepage](https://newzz4bolly.blogspot.com/)
+
+**Editorial note:** Figures in this article are attributed to the named trackers and news outlet, with their reporting status stated. Update the live estimate and timestamp before republishing. Images must be original or used with permission; upload approved image files to Blogger rather than relying on third-party hotlinks.
