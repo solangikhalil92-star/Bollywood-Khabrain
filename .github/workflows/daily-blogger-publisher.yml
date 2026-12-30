@@ -4,12 +4,6 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Publish publicly to Blogger (leave false for a safe preview)'
-        required: true
-        default: false
-        type: boolean
 
 permissions:
   contents: write
@@ -19,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  create-and-publish:
+  create-and-save-draft:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -43,11 +37,10 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: gpt-4.1-mini
           OPENAI_IMAGE_MODEL: gpt-image-1
-          PUBLISH_MODE: ${{ github.event_name == 'schedule' || inputs.publish }}
         run: node scripts/daily-publisher.mjs prepare
 
       - name: Commit generated images to the public repository
-        if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
+        if: steps.prepare.outputs.article_ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -57,7 +50,7 @@ jobs:
             git push
           fi
 
-      - name: Publish article publicly to Blogger
+      - name: Save article as Blogger draft (never publish publicly)
         if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
         env:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
@@ -66,9 +59,9 @@ jobs:
           BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
         run: |
           sleep 8
-          node scripts/daily-publisher.mjs publish
+          node scripts/daily-publisher.mjs save-draft
 
-      - name: Save duplicate-protection history
+      - name: Save draft duplicate-protection history
         if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
         run: |
           git config user.name "github-actions[bot]"
