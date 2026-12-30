@@ -328,8 +328,8 @@ async function prepare() {
   required('BLOGGER_BLOG_ID');
   required('OPENAI_API_KEY');
   const history = readHistory();
-  if (process.env.PUBLISH_MODE === 'true' && history.some(item => item.pakistanDate === pkDate())) {
-    console.log('SKIP: A public article is already recorded for Pakistan date ' + pkDate() + '.');
+  if (history.some(item => item.pakistanDate === pkDate())) {
+    console.log('SKIP: A Blogger draft is already recorded for Pakistan date ' + pkDate() + '.');
     out('article_ready', 'false');
     return;
   }
@@ -429,26 +429,17 @@ async function bloggerRequest(url, token, options = {}) {
   if (!response.ok) throw new Error('Blogger API HTTP ' + response.status + ': ' + (data.error?.message || JSON.stringify(data)));
   return data;
 }
-async function publish() {
+async function saveDraft() {
   const article = JSON.parse(fs.readFileSync(ARTICLE_FILE, 'utf8'));
   const token = await refreshAccessToken();
   const base = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID);
-  const recent = await bloggerRequest(base + '/posts?status=LIVE&maxResults=100', token);
-  const existing = (recent.items || []).find(item =>
+  const drafts = await bloggerRequest(base + '/posts?status=DRAFT&maxResults=100', token);
+  const existing = (drafts.items || []).find(item =>
     item.title === article.title || (item.content || '').includes(article.sourceUrl)
   );
-  const anotherPostToday = (recent.items || []).find(item =>
-    item.published && pkDate(new Date(item.published)) === article.pakistanDate &&
-    item.title !== article.title && !(item.content || '').includes(article.sourceUrl)
-  );
-  if (anotherPostToday) {
-    console.log('SKIP: Blogger already has a public post for Pakistan date ' + article.pakistanDate + '; preventing a second post.');
-    console.log('Existing post: ' + anotherPostToday.title);
-    return;
-  }
   let post = existing;
   if (!post) {
-    post = await bloggerRequest(base + '/posts/', token, {
+    post = await bloggerRequest(base + '/posts/?isDraft=true', token, {
       method: 'POST',
       body: JSON.stringify({
         kind: 'blogger#post', title: article.title, content: article.html,
@@ -456,24 +447,25 @@ async function publish() {
       })
     });
   } else {
-    console.log('Duplicate guard: matching live Blogger post already exists; not creating another.');
+    console.log('Duplicate guard: matching Blogger draft already exists; not creating another.');
   }
   const history = readHistory();
   history.unshift({
     pakistanDate: article.pakistanDate, createdAt: new Date().toISOString(),
     title: article.title, sourceTitle: article.sourceTitle, sourceUrl: article.sourceUrl,
-    postId: post.id, postUrl: post.url || null
+    postId: post.id, postUrl: post.url || null, status: 'DRAFT'
   });
   fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
-  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history.slice(0, 180), null, 2) + '\n');
-  console.log('PUBLISHED: ' + (post.url || post.title));
-  console.log('Blogger post ID: ' + post.id);
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history.slice(0, 180), null, 2) + '\\n');
+  console.log('DRAFT SAVED: ' + post.title);
+  console.log('Blogger draft ID: ' + post.id);
+  console.log('This article was saved as a draft and was NOT published publicly.');
 }
 const mode = process.argv[2];
 try {
   if (mode === 'prepare') await prepare();
-  else if (mode === 'publish') await publish();
-  else throw new Error('Use: node scripts/daily-publisher.mjs prepare|publish');
+  else if (mode === 'save-draft') await saveDraft();
+  else throw new Error('Use: node scripts/daily-publisher.mjs prepare|save-draft');
 } catch (error) {
   console.error('PUBLISHER ERROR: ' + error.message);
   process.exitCode = 1;
