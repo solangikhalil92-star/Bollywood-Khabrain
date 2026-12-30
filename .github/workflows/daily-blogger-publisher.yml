@@ -47,7 +47,7 @@ jobs:
         run: node scripts/daily-publisher.mjs prepare
 
       - name: Commit generated images to the public repository
-        if: steps.prepare.outputs.article_ready == 'true'
+        if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
