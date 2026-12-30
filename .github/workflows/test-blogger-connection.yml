@@ -1,0 +1,79 @@
+name: Test Blogger Connection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blogger-connection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify required secrets are available
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in BLOGGER_BLOG_ID GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BLOGGER_REFRESH_TOKEN; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          echo "All required Blogger connection secrets are present."
+
+      - name: Refresh Google access token and read Blogger blog
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const required = ["BLOGGER_BLOG_ID", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "BLOGGER_REFRESH_TOKEN"];
+          for (const name of required) {
+            if (!process.env[name]) {
+              console.error(`Missing secret: ${name}`);
+              process.exit(1);
+            }
+          }
+
+          const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              client_id: process.env.GOOGLE_CLIENT_ID,
+              client_secret: process.env.GOOGLE_CLIENT_SECRET,
+              refresh_token: process.env.BLOGGER_REFRESH_TOKEN,
+              grant_type: "refresh_token"
+            })
+          });
+
+          const tokenData = await tokenResponse.json();
+          if (!tokenResponse.ok || !tokenData.access_token) {
+            console.error("Google token refresh failed:", tokenData.error || tokenData.error_description || tokenResponse.status);
+            process.exit(1);
+          }
+
+          const blogResponse = await fetch(
+            `https://www.googleapis.com/blogger/v3/blogs/${encodeURIComponent(process.env.BLOGGER_BLOG_ID)}`,
+            { headers: { authorization: `Bearer ${tokenData.access_token}` } }
+          );
+          const blogData = await blogResponse.json();
+
+          if (!blogResponse.ok) {
+            console.error("Blogger API blog lookup failed:", blogData.error?.message || blogResponse.status);
+            process.exit(1);
+          }
+
+          console.log("SUCCESS: Google refresh token accepted.");
+          console.log("SUCCESS: Blogger API access verified.");
+          console.log("Blog title:", blogData.name || "(title unavailable)");
+          console.log("Blog ID:", blogData.id || process.env.BLOGGER_BLOG_ID);
+          console.log("No post was created or published.");
+          NODE
