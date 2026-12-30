@@ -465,19 +465,12 @@ async function saveDraft() {
 async function publishToday() {
   const today = pkDate();
   let history = readHistory();
-  let record = history.find(item => item.pakistanDate === today && item.status === 'DRAFT' && item.postId);
+  const record = history.find(item => item.pakistanDate === today && item.status === 'DRAFT' && item.postId);
   if (!record) {
     const alreadyPublished = history.find(item => item.pakistanDate === today && item.status === 'PUBLISHED');
     if (alreadyPublished) throw new Error('Today\'s article is already marked PUBLISHED; refusing a duplicate publish.');
-    if (!fs.existsSync(ARTICLE_FILE)) {
-      await prepare();
-    }
-    if (!fs.existsSync(ARTICLE_FILE)) throw new Error('No article was prepared today; refusing to publish.');
-    await saveDraft();
-    history = readHistory();
-    record = history.find(item => item.pakistanDate === today && item.status === 'DRAFT' && item.postId);
+    throw new Error('No reviewed Blogger draft for today was found. Prepare and review the draft first.');
   }
-  if (!record) throw new Error('No Blogger draft for today was found; refusing to publish.');
   const token = await refreshAccessToken();
   const base = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID);
   const published = await bloggerRequest(base + '/posts/' + encodeURIComponent(record.postId) + '/publish', token, { method: 'POST' });
@@ -491,7 +484,7 @@ async function publishToday() {
   }
   console.log('PUBLISHED TODAY: ' + (published.title || record.title));
   console.log('PUBLIC URL: ' + (published.url || 'Blogger returned no post URL'));
-  console.log('This one-time workflow publishes only the Pakistan-date article recorded today.');
+  console.log('Only the existing reviewed draft for today was published.');
 }
 
 const mode = process.argv[2];
