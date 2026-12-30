@@ -2942,215 +2942,267 @@ head.appendChild(script);
 
 <script>
 (function(){
-"use strict";
+  "use strict";
 
-/* YOUR OWN BLOGGER WEBSITE */
-var SITE="https://newzz4bolly.blogspot.com";
+  var SITE = "https://newzz4bolly.blogspot.com";
+  var root = document.getElementById("nzb-celeb-gallery");
+  if (!root) return;
 
-var root=document.getElementById("nzb-celeb-gallery");
-if(!root)return;
+  var grid = root.querySelector("#nzb-gallery-grid");
+  var title = root.querySelector("#nzb-gallery-title");
+  var cache = {};
+  var requestId = 0;
 
-var grid=root.querySelector("#nzb-gallery-grid");
-var title=root.querySelector("#nzb-gallery-title");
-var cache={};
+  function clean(value) {
+    var box = document.createElement("div");
+    box.innerHTML = value || "";
+    return (box.textContent || "").trim();
+  }
 
-function clean(html){
-var d=document.createElement("div");
-d.innerHTML=html||"";
-return(d.textContent||"").trim();
-}
+  function imageUrl(url) {
+    if (!url || /^data:/i.test(url)) return "";
+    return url.replace(/\/s\d+(-c)?\//g, "/s1200/")
+              .replace(/=s\d+(-c)?$/, "=s1200");
+  }
 
-/* Convert Blogger thumbnails into larger images */
-function largeImage(url){
-if(!url)return "";
-return url
-.replace(/\/s\d+(-c)?\//g,"/s1200/")
-.replace(/\/w\d+-h\d+(-p-k-no-nu)?\//g,"/s1200/")
-.replace(/=s\d+(-c)?$/,"=s1200");
-}
+  function extractImages(entry) {
+    var found = [];
+    var html = [
+      entry.content && entry.content.$t,
+      entry.summary && entry.summary.$t
+    ].filter(Boolean).join(" ");
 
-/* Extract images from Blogger post content */
-function getImages(entry){
-var images=[];
-var html=entry.content&&entry.content.$t||entry.summary&&entry.summary.$t||"";
+    var box = document.createElement("div");
+    box.innerHTML = html;
 
-var matches=html.match(/<img[^>]+src=["']([^"']+)["']/gi)||[];
+    box.querySelectorAll("img").forEach(function(img) {
+      var src = img.getAttribute("src") ||
+                img.getAttribute("data-src") ||
+                img.getAttribute("data-original");
+      if (src) found.push(src);
 
-matches.forEach(function(tag){
-var m=tag.match(/src=["']([^"']+)["']/i);
-if(m&&m[1]){
-images.push(largeImage(m[1]));
-}
-});
+      var srcset = img.getAttribute("srcset");
+      if (srcset) {
+        srcset.split(",").forEach(function(part) {
+          var candidate = part.trim().split(/\s+/)[0];
+          if (candidate) found.push(candidate);
+        });
+      }
+    });
 
-if(entry.media$thumbnail&&entry.media$thumbnail.url){
-images.push(largeImage(entry.media$thumbnail.url));
-}
+    if (entry.media$thumbnail && entry.media$thumbnail.url) {
+      found.push(entry.media$thumbnail.url);
+    }
 
-return images.filter(function(url,i,arr){
-return url&&arr.indexOf(url)===i;
-});
-}
+    if (Array.isArray(entry.media$content)) {
+      entry.media$content.forEach(function(item) {
+        if (item && item.url) found.push(item.url);
+      });
+    }
 
-function showPosts(posts){
-grid.innerHTML="";
+    var seen = {};
+    return found.map(imageUrl).filter(function(url) {
+      if (!url || seen[url]) return false;
+      seen[url] = true;
+      return true;
+    });
+  }
 
-if(!posts.length){
-grid.innerHTML='<div class="nzb-gallery-status">No post photos found. Check your Blogger labels and public feed.</div>';
-return;
-}
+  function jsonp(url) {
+    return new Promise(function(resolve) {
+      var callback = "bkGallery_" + Date.now() + "_" +
+                     Math.floor(Math.random() * 100000);
+      var script = document.createElement("script");
+      var finished = false;
+      var timer = setTimeout(function() { finish([]); }, 12000);
 
-posts.slice(0,7).forEach(function(post){
-var card=document.createElement("a");
-card.className="nzb-photo-card";
-card.href=post.url||SITE;
-card.target="_blank";
-card.rel="noopener";
+      function finish(entries) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try { delete window[callback]; }
+        catch (e) { window[callback] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        resolve(entries);
+      }
 
-var img=document.createElement("img");
-img.src=post.image;
-img.alt=post.title||"Website post photo";
-img.loading="eager";
-img.referrerPolicy="no-referrer";
+      window[callback] = function(data) {
+        finish(data && data.feed && data.feed.entry || []);
+      };
+      script.onerror = function() { finish([]); };
+      script.src = url + (url.indexOf("?") >= 0 ? "&" : "?") +
+        "alt=json-in-script&max-results=60&orderby=published&callback=" + callback;
+      document.head.appendChild(script);
+    });
+  }
 
-img.onerror=function(){
-if(!img.dataset.retry){
-img.dataset.retry="1";
-img.src=post.image.replace("/s1200/","/s800/");
-}else{
-card.style.display="none";
-}
-};
+  function postRecords(entries) {
+    var records = [];
+    entries.forEach(function(entry) {
+      var alternate = (entry.link || []).find(function(link) {
+        return link.rel === "alternate";
+      });
+      var postUrl = alternate ? alternate.href : SITE;
+      var postTitle = clean(entry.title && entry.title.$t) || "Bollywood Update";
+      extractImages(entry).forEach(function(src) {
+        records.push({
+          title: postTitle,
+          url: postUrl,
+          image: src,
+          source: "BOLLYWOOD KHABRAIN"
+        });
+      });
+    });
+    return records;
+  }
 
-var caption=document.createElement("div");
-caption.className="nzb-photo-title";
-caption.textContent=post.title||"Latest Post";
+  function keywordsFor(label) {
+    var map = {
+      "Celeb Photos": ["celebrity","actress","actor","star","photos","look","fashion","event"],
+      "Movie Stills": ["movie","film","still","scene","poster","trailer"],
+      "First Look": ["first look","poster","teaser","film","movie"],
+      "Parties And Events": ["party","event","award","red carpet","launch","fashion"]
+    };
+    return map[label] || [label.toLowerCase()];
+  }
 
-var source=document.createElement("div");
-source.className="nzb-photo-source";
-source.textContent="OUR WEBSITE";
+  function rankRecords(records, label) {
+    var words = keywordsFor(label);
+    return records.map(function(item, index) {
+      var text = (item.title || "").toLowerCase();
+      var score = 0;
+      words.forEach(function(word) {
+        if (text.indexOf(word) >= 0) score += 3;
+      });
+      return { item: item, score: score, index: index };
+    }).sort(function(a, b) {
+      return b.score - a.score || a.index - b.index;
+    }).map(function(row) { return row.item; });
+  }
 
-card.appendChild(source);
-card.appendChild(img);
-card.appendChild(caption);
-grid.appendChild(card);
-});
-}
+  function showPosts(posts, id) {
+    if (id !== requestId) return;
+    grid.innerHTML = "";
 
-/* Load posts and photos from YOUR OWN Blogger feed */
-function loadBlogger(label){
-return new Promise(function(resolve){
-var callback="nzbOwnGallery"+Date.now()+Math.floor(Math.random()*1000);
-var script=document.createElement("script");
-var done=false;
+    if (!posts.length) {
+      grid.innerHTML =
+        '<div class="nzb-gallery-status">No images found in your public Blogger posts yet. Add a featured image to a post and refresh.</div>';
+      return;
+    }
 
-var timer=setTimeout(function(){finish([]);},15000);
+    posts.slice(0, 7).forEach(function(post) {
+      var card = document.createElement("a");
+      card.className = "nzb-photo-card";
+      card.href = post.url || SITE;
+      card.target = "_blank";
+      card.rel = "noopener";
 
-function finish(posts){
-if(done)return;
-done=true;
-clearTimeout(timer);
-try{delete window[callback];}catch(e){window[callback]=undefined;}
-if(script.parentNode)script.parentNode.removeChild(script);
-resolve(posts);
-}
+      var img = document.createElement("img");
+      img.alt = post.title || "Related Bollywood photo";
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
 
-window[callback]=function(data){
-try{
-var entries=data.feed&&data.feed.entry||[];
-var posts=[];
+      var alternatives = [
+        post.image,
+        post.image.replace("/s1200/", "/s800/"),
+        post.image.replace("/s1200/", "/s640/")
+      ];
+      var attempt = 0;
+      img.onerror = function() {
+        attempt++;
+        if (attempt < alternatives.length) {
+          img.src = alternatives[attempt];
+        } else {
+          card.remove();
+        }
+      };
+      img.src = alternatives[0];
 
-entries.forEach(function(entry){
-var link=(entry.link||[]).find(function(l){
-return l.rel==="alternate";
-});
+      var caption = document.createElement("div");
+      caption.className = "nzb-photo-title";
+      caption.textContent = post.title || "Latest Bollywood Photo";
 
-var postUrl=link?link.href:SITE;
-var postTitle=clean(entry.title&&entry.title.$t);
-var photos=getImages(entry);
+      var source = document.createElement("div");
+      source.className = "nzb-photo-source";
+      source.textContent = post.source || "BOLLYWOOD KHABRAIN";
 
-photos.forEach(function(photo){
-posts.push({
-title:postTitle,
-url:postUrl,
-image:photo,
-source:"OWN BLOG"
-});
-});
-});
+      card.appendChild(source);
+      card.appendChild(img);
+      card.appendChild(caption);
+      grid.appendChild(card);
+    });
+  }
 
-finish(posts);
-}catch(e){
-finish([]);
-}
-};
+  function loadLabel(label) {
+    var id = ++requestId;
 
-script.onerror=function(){finish([]);};
+    title.textContent = "";
+    var strong = document.createElement("strong");
+    strong.textContent = label;
+    var arrow = document.createElement("span");
+    arrow.className = "nzb-red-arrow";
+    arrow.textContent = " ›";
+    title.appendChild(strong);
+    title.appendChild(arrow);
 
-script.src=SITE+"/feeds/posts/default/-/"+encodeURIComponent(label)+
-"?alt=json-in-script&max-results=30&callback="+callback;
+    grid.innerHTML =
+      '<div class="nzb-gallery-status">Loading related photos from your Blogger posts...</div>';
 
-document.head.appendChild(script);
-});
-}
+    if (cache[label]) {
+      showPosts(cache[label], id);
+      return;
+    }
 
-function loadLabel(label){
-title.innerHTML="";
-var heading=document.createElement("strong");
-heading.textContent=label;
-var arrow=document.createElement("span");
-arrow.className="nzb-red-arrow";
-arrow.textContent=" ›";
-title.appendChild(heading);
-title.appendChild(arrow);
+    var labelUrl = SITE + "/feeds/posts/default/-/" + encodeURIComponent(label);
+    var allUrl = SITE + "/feeds/posts/default";
 
-grid.innerHTML='<div class="nzb-gallery-status">Fetching photos from your website...</div>';
+    Promise.all([jsonp(labelUrl), jsonp(allUrl)]).then(function(results) {
+      if (id !== requestId) return;
 
-if(Object.prototype.hasOwnProperty.call(cache,label)){
-showPosts(cache[label]);
-return;
-}
+      var entries = [];
+      var seenPosts = {};
+      results[0].concat(results[1]).forEach(function(entry) {
+        var postId = entry.id && entry.id.$t;
+        if (!postId || !seenPosts[postId]) {
+          if (postId) seenPosts[postId] = true;
+          entries.push(entry);
+        }
+      });
 
-loadBlogger(label).then(function(posts){
-if(posts && posts.length){
-cache[label]=posts;
-showPosts(posts);
-return;
-}
-grid.innerHTML='<div class="nzb-gallery-status">No matching website photos. Searching global sources...</div>';
-var api="https://newzz4bolly-widgets.solangikhalil92.workers.dev/api/gallery?q="+encodeURIComponent(label);
-return fetch(api,{headers:{"Accept":"application/json"}})
-.then(function(response){
-if(!response.ok)throw new Error("Global photo service returned HTTP "+response.status);
-return response.json();
-})
-.then(function(data){
-var globalPosts=(data.items||[]).map(function(item){
-return {title:item.title||label,url:item.url||SITE,image:item.image||"",source:item.source||"GLOBAL"};
-}).filter(function(item){return item.image;});
-cache[label]=globalPosts;
-showPosts(globalPosts);
-});
-}).catch(function(){
-grid.innerHTML='<div class="nzb-gallery-status">Photos could not load right now. Please try this category again.</div>';
-});
-}
+      var records = postRecords(entries);
+      var ranked = rankRecords(records, label);
 
-root.querySelectorAll("[data-label]").forEach(function(tab){
-tab.addEventListener("click",function(e){
-e.preventDefault();
-var label=tab.getAttribute("data-label");
+      var unique = [];
+      var seenImages = {};
+      ranked.forEach(function(item) {
+        if (item.image && !seenImages[item.image]) {
+          seenImages[item.image] = true;
+          unique.push(item);
+        }
+      });
 
-root.querySelectorAll("[data-label]").forEach(function(t){
-t.classList.remove("active");
-});
+      cache[label] = unique;
+      showPosts(unique, id);
+    }).catch(function() {
+      if (id !== requestId) return;
+      grid.innerHTML =
+        '<div class="nzb-gallery-status">Blogger photos could not load. Check that your blog posts and image feeds are public.</div>';
+    });
+  }
 
-tab.classList.add("active");
-loadLabel(label);
-});
-});
+  root.querySelectorAll("[data-label]").forEach(function(tab) {
+    tab.addEventListener("click", function(event) {
+      event.preventDefault();
+      var label = tab.getAttribute("data-label");
+      root.querySelectorAll("[data-label]").forEach(function(item) {
+        item.classList.remove("active");
+      });
+      tab.classList.add("active");
+      loadLabel(label);
+    });
+  });
 
-loadLabel("Celeb Photos");
+  loadLabel("Celeb Photos");
 })();
 </script>]]></b:widget-setting>
               </b:widget-settings>
