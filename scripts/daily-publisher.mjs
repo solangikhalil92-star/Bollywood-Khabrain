@@ -461,10 +461,44 @@ async function saveDraft() {
   console.log('Blogger draft ID: ' + post.id);
   console.log('This article was saved as a draft and was NOT published publicly.');
 }
+
+async function publishToday() {
+  const today = pkDate();
+  let history = readHistory();
+  let record = history.find(item => item.pakistanDate === today && item.status === 'DRAFT' && item.postId);
+  if (!record) {
+    const alreadyPublished = history.find(item => item.pakistanDate === today && item.status === 'PUBLISHED');
+    if (alreadyPublished) throw new Error('Today\'s article is already marked PUBLISHED; refusing a duplicate publish.');
+    if (!fs.existsSync(ARTICLE_FILE)) {
+      await prepare();
+    }
+    if (!fs.existsSync(ARTICLE_FILE)) throw new Error('No article was prepared today; refusing to publish.');
+    await saveDraft();
+    history = readHistory();
+    record = history.find(item => item.pakistanDate === today && item.status === 'DRAFT' && item.postId);
+  }
+  if (!record) throw new Error('No Blogger draft for today was found; refusing to publish.');
+  const token = await refreshAccessToken();
+  const base = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID);
+  const published = await bloggerRequest(base + '/posts/' + encodeURIComponent(record.postId) + '/publish', token, { method: 'POST' });
+  history = readHistory();
+  const index = history.findIndex(item => item.postId === record.postId);
+  if (index >= 0) {
+    history[index].status = 'PUBLISHED';
+    history[index].publishedAt = new Date().toISOString();
+    history[index].postUrl = published.url || history[index].postUrl || null;
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2) + '\\n');
+  }
+  console.log('PUBLISHED TODAY: ' + (published.title || record.title));
+  console.log('PUBLIC URL: ' + (published.url || 'Blogger returned no post URL'));
+  console.log('This one-time workflow publishes only the Pakistan-date article recorded today.');
+}
+
 const mode = process.argv[2];
 try {
   if (mode === 'prepare') await prepare();
   else if (mode === 'save-draft') await saveDraft();
+  else if (mode === 'publish-today') await publishToday();
   else throw new Error('Use: node scripts/daily-publisher.mjs prepare|save-draft');
 } catch (error) {
   console.error('PUBLISHER ERROR: ' + error.message);
