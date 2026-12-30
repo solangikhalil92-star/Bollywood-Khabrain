@@ -1,0 +1,47 @@
+name: Publish Today's Reviewed Blogger Draft (One Time)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bollywood-khabrain-one-time-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-reviewed-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate publisher script
+        run: node --check scripts/daily-publisher.mjs
+
+      - name: Publish only today's existing Blogger draft
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+        run: node scripts/daily-publisher.mjs publish-today
+
+      - name: Record published status
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/published-history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record today's reviewed Bollywood Khabrain publication"
+            git push
+          fi
