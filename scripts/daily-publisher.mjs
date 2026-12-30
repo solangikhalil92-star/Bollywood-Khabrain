@@ -24,10 +24,10 @@ function required(name) {
 function out(name, value) {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, name + '=' + String(value) + '\n');
 }
-function pkDate() {
+function pkDate(date = new Date()) {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit'
-  }).format(new Date());
+  }).format(date);
 }
 function decodeEntities(value) {
   return String(value || '')
@@ -409,6 +409,15 @@ async function publish() {
   const existing = (recent.items || []).find(item =>
     item.title === article.title || (item.content || '').includes(article.sourceUrl)
   );
+  const anotherPostToday = (recent.items || []).find(item =>
+    item.published && pkDate(new Date(item.published)) === article.pakistanDate &&
+    item.title !== article.title && !(item.content || '').includes(article.sourceUrl)
+  );
+  if (anotherPostToday) {
+    console.log('SKIP: Blogger already has a public post for Pakistan date ' + article.pakistanDate + '; preventing a second post.');
+    console.log('Existing post: ' + anotherPostToday.title);
+    return;
+  }
   let post = existing;
   if (!post) {
     post = await bloggerRequest(base + '/posts/', token, {
