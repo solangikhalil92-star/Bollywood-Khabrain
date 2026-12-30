@@ -363,8 +363,12 @@ async function prepare() {
   article.internalLinksUsed = (article.html.match(/href=["']https:\/\/newzz4bolly\.blogspot\.com\//gi) || []).length;
   fs.mkdirSync(WORK_DIR, { recursive: true });
   fs.writeFileSync(ARTICLE_FILE, JSON.stringify(article, null, 2));
+  const previewHtml = article.html.replaceAll(
+    'https://raw.githubusercontent.com/' + REPO + '/main/public/article-images/',
+    '../public/article-images/'
+  );
   fs.writeFileSync(PREVIEW_FILE, '<!doctype html><meta charset="utf-8"><title>' +
-    escapeHtml(article.title) + '</title><h1>' + escapeHtml(article.title) + '</h1>' + article.html);
+    escapeHtml(article.title) + '</title><h1>' + escapeHtml(article.title) + '</h1>' + previewHtml);
   console.log('Prepared article: ' + article.title);
   console.log('Words: ' + wordCount + '; images: 3; internal links: ' + article.internalLinksUsed);
   console.log('Primary keyword: ' + article.primaryKeyword);
