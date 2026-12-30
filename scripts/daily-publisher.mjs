@@ -456,7 +456,7 @@ async function saveDraft() {
     postId: post.id, postUrl: post.url || null, status: 'DRAFT'
   });
   fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
-  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history.slice(0, 180), null, 2) + '\\n');
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history.slice(0, 180), null, 2) + '\n');
   console.log('DRAFT SAVED: ' + post.title);
   console.log('Blogger draft ID: ' + post.id);
   console.log('This article was saved as a draft and was NOT published publicly.');
