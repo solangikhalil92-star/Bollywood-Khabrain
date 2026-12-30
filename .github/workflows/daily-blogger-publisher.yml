@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: Save article as Blogger draft (never publish publicly)
-        if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
+        if: steps.prepare.outputs.article_ready == 'true'
         env:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -62,13 +62,13 @@ jobs:
           node scripts/daily-publisher.mjs save-draft
 
       - name: Save draft duplicate-protection history
-        if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
+        if: steps.prepare.outputs.article_ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/published-history.json
           if ! git diff --cached --quiet; then
-            git commit -m "Record published Bollywood Khabrain article"
+            git commit -m "Record saved Bollywood Khabrain draft"
             git push
           fi
 
