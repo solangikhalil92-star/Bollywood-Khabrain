@@ -1306,7 +1306,143 @@ head.appendChild(script);
     transition: none;
   }
 }
-</style>]]></b:widget-setting>
+</style>
+
+<!-- BOLLYWOOD KHABRAIN: TOP FEATURES NEWS -->
+<style>
+#bk-top-features,#bk-top-features *{box-sizing:border-box}
+#bk-top-features{max-width:1200px;margin:28px auto;padding:0 16px;font-family:Arial,Helvetica,sans-serif;color:#20232a}
+#bk-top-features .bkf-head{display:flex;align-items:end;justify-content:space-between;gap:15px;border-bottom:3px solid #c9152b;padding:0 0 12px;margin-bottom:18px}
+#bk-top-features .bkf-kicker{font-size:11px;letter-spacing:2px;font-weight:800;color:#c9152b;text-transform:uppercase}
+#bk-top-features h2{font-size:27px;line-height:1.2;margin:5px 0 0;font-weight:800}
+#bk-top-features .bkf-view{color:#c9152b;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap}
+#bk-top-features .bkf-grid{display:grid;grid-template-columns:1.45fr 1fr 1fr;gap:15px}
+#bk-top-features .bkf-card{display:block;min-width:0;text-decoration:none;color:inherit;background:#fff;border:1px solid #e9e9e9;border-radius:9px;overflow:hidden;box-shadow:0 3px 14px #0000000b;transition:transform .2s,box-shadow .2s}
+#bk-top-features .bkf-card:hover{transform:translateY(-3px);box-shadow:0 8px 22px #00000014}
+#bk-top-features .bkf-card img{display:block;width:100%;height:180px;object-fit:cover;background:#eee}
+#bk-top-features .bkf-card:first-child img{height:260px}
+#bk-top-features .bkf-copy{padding:13px}
+#bk-top-features .bkf-tag{display:inline-block;color:#c9152b;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+#bk-top-features .bkf-title{font-size:16px;line-height:1.4;font-weight:800;margin:0}
+#bk-top-features .bkf-card:first-child .bkf-title{font-size:21px}
+#bk-top-features .bkf-date{font-size:11px;color:#888;margin-top:9px}
+#bk-top-features .bkf-loading,#bk-top-features .bkf-empty{grid-column:1/-1;padding:28px 12px;text-align:center;color:#777;background:#fafafa;border:1px solid #eee;border-radius:8px}
+#bk-top-features .bkf-intro{max-width:900px;color:#666;font-size:13px;line-height:1.7;margin:17px 0 0}
+@media(max-width:760px){#bk-top-features .bkf-grid{grid-template-columns:1fr 1fr}#bk-top-features .bkf-card:first-child{grid-column:1/-1}#bk-top-features .bkf-card img{height:135px}#bk-top-features .bkf-card:first-child img{height:220px}#bk-top-features h2{font-size:22px}}
+@media(max-width:430px){#bk-top-features{padding:0 10px}#bk-top-features .bkf-grid{gap:9px}#bk-top-features .bkf-copy{padding:9px}#bk-top-features .bkf-title{font-size:13px}#bk-top-features .bkf-card:first-child .bkf-title{font-size:18px}#bk-top-features .bkf-card img{height:115px}#bk-top-features .bkf-card:first-child img{height:190px}}
+</style>
+
+<section id="bk-top-features" aria-label="Top Bollywood Features News">
+  <div class="bkf-head">
+    <div>
+      <div class="bkf-kicker">Bollywood Khabrain Exclusives</div>
+      <h2>Top Features Bollywood News</h2>
+    </div>
+    <a class="bkf-view" href="https://newzz4bolly.blogspot.com/search/label/Bollywood%20Features">VIEW ALL FEATURES →</a>
+  </div>
+  <div class="bkf-grid" id="bkf-grid">
+    <div class="bkf-loading">Loading the latest Bollywood features...</div>
+  </div>
+  <p class="bkf-intro">In-depth Bollywood stories, celebrity interviews, film industry insights, movie trends and entertainment features from Bollywood Khabrain.</p>
+</section>
+
+<script>
+(function(){
+  "use strict";
+  var SITE="https://newzz4bolly.blogspot.com";
+  var root=document.getElementById("bk-top-features");
+  if(!root)return;
+  var grid=root.querySelector("#bkf-grid");
+  var labels=["Bollywood Features","Celebrity Interviews","Film Industry News","Bollywood Gossip"];
+  var pending=labels.length;
+  var posts=[];
+  var seen={};
+
+  function textOnly(value){
+    var node=document.createElement("div");
+    node.innerHTML=value||"";
+    return (node.textContent||"").replace(/\s+/g," ").trim();
+  }
+  function getImage(entry){
+    var html=(entry.content&&entry.content.$t)||(entry.summary&&entry.summary.$t)||"";
+    var box=document.createElement("div");
+    box.innerHTML=html;
+    var img=box.querySelector("img");
+    var src=img&&(img.getAttribute("src")||img.getAttribute("data-src"));
+    if(!src&&entry.media$thumbnail)src=entry.media$thumbnail.url;
+    if(!src)return "";
+    return src.replace(/\/s\d+(-c)?\//g,"/s900/").replace(/=s\d+(-c)?$/,"=s900");
+  }
+  function loadLabel(label){
+    var callback="bkFeatures_"+Date.now()+"_"+Math.floor(Math.random()*999999);
+    var script=document.createElement("script");
+    var timer=setTimeout(done,10000);
+    var finished=false;
+    function done(entries){
+      if(finished)return;
+      finished=true;
+      clearTimeout(timer);
+      try{delete window[callback]}catch(e){window[callback]=undefined}
+      if(script.parentNode)script.parentNode.removeChild(script);
+      (entries||[]).forEach(function(entry){
+        var id=entry.id&&entry.id.$t;
+        if(!id||seen[id])return;
+        seen[id]=true;
+        var link=(entry.link||[]).find(function(x){return x.rel==="alternate"});
+        var title=textOnly(entry.title&&entry.title.$t);
+        var image=getImage(entry);
+        if(!title||!image||!link)return;
+        var date=entry.published&&entry.published.$t||"";
+        posts.push({id:id,title:title,image:image,url:link.href,date:date,label:label});
+      });
+      pending--;
+      if(pending===0)render();
+    }
+    window[callback]=function(data){done(data&&data.feed&&data.feed.entry||[])};
+    script.onerror=function(){done([])};
+    script.src=SITE+"/feeds/posts/default/-/"+encodeURIComponent(label)+"?alt=json-in-script&max-results=12&orderby=published&callback="+callback;
+    document.head.appendChild(script);
+  }
+  function render(){
+    posts.sort(function(a,b){return new Date(b.date)-new Date(a.date)});
+    if(!posts.length){
+      grid.innerHTML='<div class="bkf-empty">No feature articles with images found yet. Publish posts with the label Bollywood Features, Celebrity Interviews, Film Industry News or Bollywood Gossip.</div>';
+      return;
+    }
+    grid.innerHTML="";
+    posts.slice(0,5).forEach(function(post,index){
+      var card=document.createElement("a");
+      card.className="bkf-card";
+      card.href=post.url;
+      card.setAttribute("aria-label",post.title);
+      var img=document.createElement("img");
+      img.src=post.image;
+      img.alt=post.title;
+      img.loading=index===0?"eager":"lazy";
+      img.onerror=function(){card.remove()};
+      var copy=document.createElement("div");
+      copy.className="bkf-copy";
+      var tag=document.createElement("div");
+      tag.className="bkf-tag";
+      tag.textContent=post.label;
+      var heading=document.createElement("h3");
+      heading.className="bkf-title";
+      heading.textContent=post.title;
+      var date=document.createElement("div");
+      date.className="bkf-date";
+      date.textContent=post.date?new Date(post.date).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"Latest Feature";
+      copy.appendChild(tag);
+      copy.appendChild(heading);
+      copy.appendChild(date);
+      card.appendChild(img);
+      card.appendChild(copy);
+      grid.appendChild(card);
+    });
+  }
+  labels.forEach(loadLabel);
+})();
+</script>
+]]></b:widget-setting>
           </b:widget-settings>
           <b:includable id='main'>
   <!-- only display title if it's non-empty -->
