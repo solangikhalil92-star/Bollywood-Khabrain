@@ -1,0 +1,433 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const BLOG_ID = process.env.BLOGGER_BLOG_ID;
+const REPO = 'solangikhalil92-star/Bollywood-Khabrain';
+const BLOG_URL = 'https://newzz4bolly.blogspot.com/';
+const HISTORY_FILE = path.join(ROOT, 'data', 'published-history.json');
+const WORK_DIR = path.join(ROOT, '.automation');
+const ARTICLE_FILE = path.join(WORK_DIR, 'article.json');
+const PREVIEW_FILE = path.join(WORK_DIR, 'preview.html');
+const IMAGE_DIR = path.join(ROOT, 'public', 'article-images');
+const FEEDS = [
+  'https://news.google.com/rss/search?q=Bollywood+OR+Hindi+cinema+when:1d&hl=en-IN&gl=IN&ceid=IN:en',
+  'https://news.google.com/rss/search?q=Bollywood+film+trailer+actor+actress+box+office+OTT+when:1d&hl=en-IN&gl=IN&ceid=IN:en',
+  'https://news.google.com/rss/search?q=Bollywood+film+industry+celebrity+news+when:1d&hl=en-IN&gl=IN&ceid=IN:en'
+];
+
+function required(name) {
+  const value = process.env[name];
+  if (!value) throw new Error('Missing GitHub Actions secret: ' + name);
+  return value;
+}
+function out(name, value) {
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, name + '=' + String(value) + '\n');
+}
+function pkDate() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+}
+function decodeEntities(value) {
+  return String(value || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+function stripHtml(value) {
+  return decodeEntities(String(value || '')
+    .replace(/<(script|style|noscript|svg|nav|footer|header|aside|form)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(br|\/p|\/h[1-6]|\/li|\/div|\/section|\/article)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' '))
+    .replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n')
+    .replace(/\n{3,}/g, '\n\n').replace(/[ \t]{2,}/g, ' ').trim();
+}
+function xmlTag(block, tag) {
+  const re = new RegExp('<(?:[\\w.-]+:)?' + tag + '\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?' + tag + '\\s*>', 'i');
+  const m = block.match(re);
+  return m ? decodeEntities(m[1].replace(/<[^>]+>/g, ' ').trim()) : '';
+}
+function parseFeed(xml) {
+  const blocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)\s*>/gi) || [];
+  return blocks.map(block => {
+    const title = xmlTag(block, 'title');
+    let link = xmlTag(block, 'link');
+    if (!link) {
+      const m = block.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["']/i);
+      link = m ? m[1] : '';
+    }
+    const dateText = xmlTag(block, 'pubDate') || xmlTag(block, 'published') || xmlTag(block, 'updated');
+    const date = dateText ? new Date(dateText) : null;
+    const summary = xmlTag(block, 'description') || xmlTag(block, 'summary') || xmlTag(block, 'content');
+    const sourceName = xmlTag(block, 'source') || 'Google News';
+    if (!title || !/^https?:\/\//i.test(link)) return null;
+    return { title, link, summary, sourceName, publishedAt: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null };
+  }).filter(Boolean);
+}
+async function fetchText(url, headers = {}) {
+  const response = await fetch(url, {
+    headers: { 'user-agent': 'BollywoodKhabrainPublisher/1.0 (+https://newzz4bolly.blogspot.com/)', ...headers },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(18000)
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status + ' while reading ' + url);
+  return { text: await response.text(), url: response.url };
+}
+async function discoverTopics() {
+  const settled = await Promise.allSettled(FEEDS.map(async url => {
+    const result = await fetchText(url, { accept: 'application/rss+xml, application/xml, text/xml' });
+    return parseFeed(result.text);
+  }));
+  const all = settled.filter(x => x.status === 'fulfilled').flatMap(x => x.value);
+  if (!all.length) throw new Error('No Bollywood RSS stories could be fetched. No article was published.');
+  const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+  const seen = new Set();
+  return all.filter(item => {
+    const time = item.publishedAt ? Date.parse(item.publishedAt) : 0;
+    if (!time || time < cutoff || time > Date.now() + 60 * 60 * 1000) return false;
+    const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+}
+function words(value) {
+  return new Set(String(value || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ')
+    .split(/\s+/).filter(w => w.length > 3));
+}
+function similarity(a, b) {
+  const x = words(a), y = words(b);
+  if (!x.size || !y.size) return 0;
+  let overlap = 0;
+  for (const word of x) if (y.has(word)) overlap++;
+  return overlap / Math.min(x.size, y.size);
+}
+function readHistory() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+function isAlreadyPublished(topic, history) {
+  const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+  return history.some(item => {
+    const created = Date.parse(item.createdAt || '');
+    return created >= cutoff && (item.sourceUrl === topic.link || similarity(item.sourceTitle || '', topic.title) >= 0.78);
+  });
+}
+async function getSourceEvidence(topic) {
+  let fetched;
+  try {
+    fetched = await fetchText(topic.link, { accept: 'text/html,application/xhtml+xml' });
+  } catch (error) {
+    fetched = { text: '', url: topic.link, fetchError: error.message };
+  }
+  const html = fetched.text || '';
+  const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)
+    || html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  const contentHtml = articleMatch ? articleMatch[1] : html;
+  const pageText = stripHtml(contentHtml).slice(0, 18000);
+  const pageTitleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const descriptionMatch = html.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i)
+    || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["'](?:description|og:description)["']/i);
+  const description = descriptionMatch ? decodeEntities(descriptionMatch[1]) : '';
+  const evidenceText = pageText.length >= 700 ? pageText : stripHtml(topic.summary);
+  if (evidenceText.length < 350) throw new Error('Source page did not provide enough verifiable detail for: ' + topic.title);
+  const finalUrl = /^https?:\/\//i.test(fetched.url) && !fetched.url.includes('news.google.com') ? fetched.url : topic.link;
+  return {
+    headline: topic.title, publisher: topic.sourceName, publishedAt: topic.publishedAt,
+    sourceUrl: finalUrl, pageTitle: pageTitleMatch ? stripHtml(pageTitleMatch[1]) : '',
+    pageDescription: description.slice(0, 600), sourceEvidence: evidenceText.slice(0, 15000),
+    feedSummary: stripHtml(topic.summary).slice(0, 1200), sourcePageFetched: pageText.length >= 700
+  };
+}
+async function getInternalLinks() {
+  try {
+    const result = await fetchText(BLOG_URL + 'feeds/posts/default?alt=json&max-results=40');
+    const data = JSON.parse(result.text);
+    const entries = data.feed?.entry || [];
+    return entries.map(entry => ({
+      title: entry.title?.$t || '',
+      url: (entry.link || []).find(x => x.rel === 'alternate')?.href || ''
+    })).filter(x => x.title && x.url && x.url.startsWith(BLOG_URL)).slice(0, 30);
+  } catch (error) {
+    console.log('Internal-link feed unavailable; article will not invent internal URLs:', error.message);
+    return [];
+  }
+}
+async function openAiJson(system, prompt) {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + required('OPENAI_API_KEY'), 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini', temperature: 0.35,
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }]
+    }),
+    signal: AbortSignal.timeout(90000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error('OpenAI article request failed: ' + (data.error?.message || response.status));
+  const content = data.choices?.[0]?.message?.content;
+  if (!content) throw new Error('OpenAI returned an empty article response.');
+  return JSON.parse(content);
+}
+function safeHtml(value) {
+  return String(value || '')
+    .replace(/<\s*(script|style|iframe|object|embed|form)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/javascript\s*:/gi, '');
+}
+function escapeHtml(value) {
+  return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function slugify(value) {
+  return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '').slice(0, 65) || 'bollywood-news';
+}
+function addFigure(html, url, alt, caption, kind) {
+  const style = kind === 'vertical'
+    ? 'display:block;width:min(100%,360px);height:auto;aspect-ratio:2/3;object-fit:cover;margin:22px auto;border-radius:14px;'
+    : kind === 'horizontal'
+      ? 'display:block;width:100%;height:auto;aspect-ratio:16/5;object-fit:cover;margin:22px auto;border-radius:14px;'
+      : 'display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;margin:22px auto;border-radius:14px;';
+  const figure = '<figure class="bk-editorial-image bk-' + kind + '" style="margin:24px auto;text-align:center;max-width:100%;">' +
+    '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt) + '" loading="lazy" decoding="async" style="' + style + '">' +
+    '<figcaption style="font-size:13px;line-height:1.45;color:#777;margin-top:7px;">' + escapeHtml(caption) + '</figcaption></figure>';
+  if (kind === 'hero') return html.replace(/(<p\b[^>]*>[\s\S]*?<\/p>\s*<p\b[^>]*>[\s\S]*?<\/p>)/i, '$1' + figure);
+  if (kind === 'horizontal') return html.replace(/(<h2\b[^>]*>[\s\S]*?<\/h2>\s*<p\b[^>]*>[\s\S]*?<\/p>)/i, '$1' + figure);
+  const headings = [...html.matchAll(/<h2\b[^>]*>[\s\S]*?<\/h2>/gi)];
+  if (headings.length >= 2) {
+    const index = headings[1].index + headings[1][0].length;
+    const nextParagraph = html.slice(index).match(/^\s*<p\b[^>]*>[\s\S]*?<\/p>/i);
+    if (nextParagraph) {
+      const at = index + nextParagraph[0].length;
+      return html.slice(0, at) + figure + html.slice(at);
+    }
+  }
+  return html + figure;
+}
+function insertAfterParagraphs(html, count, marker) {
+  let seen = 0;
+  return html.replace(/<\/p>/gi, match => {
+    seen++;
+    return match + (seen === count ? marker : '');
+  });
+}
+async function generateImage(prompt, size) {
+  const response = await fetch('https://api.openai.com/v1/images/generations', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + required('OPENAI_API_KEY'), 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1', prompt, size,
+      quality: 'low', output_format: 'jpeg', n: 1
+    }),
+    signal: AbortSignal.timeout(180000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error('OpenAI image generation failed: ' + (data.error?.message || response.status));
+  const encoded = data.data?.[0]?.b64_json;
+  if (!encoded) throw new Error('Image API returned no image data.');
+  return Buffer.from(encoded, 'base64');
+}
+async function createArticleImages(article, evidence) {
+  fs.mkdirSync(IMAGE_DIR, { recursive: true });
+  const base = 'Create original premium Bollywood entertainment editorial artwork about: ' +
+    article.title + '. Story context: ' + evidence.sourceEvidence.slice(0, 1200) + '. ' +
+    'Use polished commercial campaign art direction with cinematic lighting, refined colour grading, ' +
+    'clear visual hierarchy and one strong focal subject. It must be an illustrative creative, not a real photograph. ' +
+    'Do not imitate or depict the likeness of any real actor or public figure. Do not use film logos, studio logos, ' +
+    'brand marks, watermarks, fake quotes, fake reviews, fake awards, readable text or claims of endorsement. ' +
+    'Do not make it look like an official movie poster or a real paid brand advertisement.';
+  const specs = [
+    { key: 'hero', size: '1536x1024', prompt: base + ' Make a cinematic editorial cover image, landscape composition, wide visual breathing room.' },
+    { key: 'horizontal', size: '1536x1024', prompt: base + ' Make a glossy horizontal promotional-banner-style editorial creative, extra-wide central composition, suitable for a landscape display.' },
+    { key: 'vertical', size: '1024x1536', prompt: base + ' Make a premium vertical entertainment campaign-style editorial creative, portrait composition, strong top-to-bottom visual hierarchy.' }
+  ];
+  const images = [];
+  const baseName = pkDate() + '-' + slugify(article.slug || article.title);
+  for (const spec of specs) {
+    const bytes = await generateImage(spec.prompt, spec.size);
+    const filename = baseName + '-' + spec.key + '.jpg';
+    fs.writeFileSync(path.join(IMAGE_DIR, filename), bytes);
+    const url = 'https://raw.githubusercontent.com/' + REPO + '/main/public/article-images/' + filename;
+    const alt = spec.key === 'hero'
+      ? 'Cinematic editorial illustration for ' + article.title
+      : spec.key === 'horizontal'
+        ? 'Horizontal promotional-style editorial artwork about ' + article.title
+        : 'Vertical advertisement-style editorial artwork about ' + article.title;
+    images.push({
+      key: spec.key, url, alt,
+      caption: 'AI-generated editorial illustration for Bollywood Khabrain; not an official film still, endorsement or paid advertisement.'
+    });
+  }
+  return images;
+}
+function buildArticleHtml(article, evidence, images) {
+  let html = safeHtml(article.html);
+  const sourceUrl = evidence.sourceUrl;
+  if (!html.includes(sourceUrl)) {
+    html += '<h2>Source and Further Reading</h2><p>For the original report and source details, read <a href="' +
+      escapeHtml(sourceUrl) + '" target="_blank" rel="nofollow noopener">' +
+      escapeHtml(evidence.publisher || 'the original source') + '</a>.</p>';
+  }
+  const hero = images.find(x => x.key === 'hero');
+  const horizontal = images.find(x => x.key === 'horizontal');
+  const vertical = images.find(x => x.key === 'vertical');
+  html = addFigure(html, hero.url, hero.alt, hero.caption, 'hero');
+  html = addFigure(html, horizontal.url, horizontal.alt, horizontal.caption, 'horizontal');
+  html = addFigure(html, vertical.url, vertical.alt, vertical.caption, 'vertical');
+  html = insertAfterParagraphs(html, 3, '\n<!-- BK_AD_SLOT_HORIZONTAL: connect an approved AdSense responsive display unit here. -->');
+  const h2s = [...html.matchAll(/<h2\b[^>]*>/gi)];
+  if (h2s.length >= 3) {
+    const at = h2s[2].index;
+    html = html.slice(0, at) + '<!-- BK_AD_SLOT_VERTICAL: connect an approved AdSense vertical display unit here. -->\n' + html.slice(at);
+  } else {
+    html += '\n<!-- BK_AD_SLOT_VERTICAL: connect an approved AdSense vertical display unit here. -->';
+  }
+  return html;
+}
+async function prepare() {
+  required('BLOGGER_BLOG_ID');
+  required('OPENAI_API_KEY');
+  const history = readHistory();
+  if (process.env.PUBLISH_MODE === 'true' && history.some(item => item.pakistanDate === pkDate())) {
+    console.log('SKIP: A public article is already recorded for Pakistan date ' + pkDate() + '.');
+    out('article_ready', 'false');
+    return;
+  }
+  const topics = await discoverTopics();
+  let topic = null;
+  let evidence = null;
+  for (const candidate of topics) {
+    if (isAlreadyPublished(candidate, history)) continue;
+    try {
+      const candidateEvidence = await getSourceEvidence(candidate);
+      topic = candidate;
+      evidence = candidateEvidence;
+      break;
+    } catch (error) {
+      console.log('Skipping weak source: ' + candidate.title + ' — ' + error.message);
+    }
+  }
+  if (!topic || !evidence) {
+    console.log('SKIP: No sufficiently detailed, non-duplicate source was available. Nothing will be published.');
+    out('article_ready', 'false');
+    return;
+  }
+  const internalLinks = await getInternalLinks();
+  const system = 'You are the senior editor and SEO researcher for Bollywood Khabrain. Write original, genuinely useful English entertainment journalism. Never copy source wording, never fabricate facts, quotes, dates, figures, people, release details, links or claims. Use only evidence supplied; distinguish confirmed facts from attributed reports and uncertainty. Do not claim independent interviews or reporting. Return valid JSON only.';
+  const prompt = [
+    'Create one researched, original, human-sounding Bollywood news article for the reader and search intent.',
+    'ARTICLE RULES:',
+    '- Use the source evidence as factual grounding; paraphrase independently and do not reproduce source sentences.',
+    '- Answer the reader query directly in the opening two paragraphs.',
+    '- Use one clear title, then HTML fragment with useful H2/H3 headings, short readable paragraphs, bullet points where helpful, and 3–5 genuinely relevant FAQs.',
+    '- Target roughly 700–1,000 words only when evidence supports that depth. Never pad, repeat, or invent details to reach a word count.',
+    '- Identify a primary keyword, natural secondary keywords and long-tail phrases. Place them naturally in title, opening, relevant headings, body and search description; never stuff keywords.',
+    '- Cover relevant semantic topics, entities, context, related questions and practical reader takeaways only when supported.',
+    '- Match search intent. Explain what happened, who/what is involved, why it matters, what is confirmed, and what remains unknown when relevant.',
+    '- Use a neutral newsroom tone, not promotional hype. No fake quotes, fake sources, invented statistics or unsupported predictions.',
+    '- Add 1–3 internal links only from supplied Blogger links and only when genuinely relevant. Never invent an internal URL.',
+    '- Include the exact source URL in a source/further-reading link. External link should be useful and correctly attributed.',
+    '- Do not insert H1; Blogger post title is the H1. Return clean Blogger-compatible HTML, no scripts, no CSS, no markdown fences.',
+    '- Use a concise SEO search description under 160 characters, a clean lowercase slug, and 3–6 relevant Blogger labels.',
+    'RETURN JSON KEYS: title, searchDescription, primaryKeyword, secondaryKeywords (array), longTailKeywords (array), semanticEntities (array), slug, html, labels (array).',
+    'SOURCE EVIDENCE JSON:\n' + JSON.stringify(evidence),
+    'POSSIBLE INTERNAL LINKS JSON (use only if relevant):\n' + JSON.stringify(internalLinks)
+  ].join('\n\n');
+  const article = await openAiJson(system, prompt);
+  if (!article.title || !article.html || !article.searchDescription) {
+    throw new Error('Article output missed required SEO fields; no post was published.');
+  }
+  if (article.searchDescription.length > 159) article.searchDescription = article.searchDescription.slice(0, 159).trim();
+  const wordCount = stripHtml(article.html).split(/\s+/).filter(Boolean).length;
+  if (wordCount < 450) throw new Error('Generated article was too thin (' + wordCount + ' words); no post was published.');
+  article.labels = Array.isArray(article.labels) ? article.labels.slice(0, 6) : ['Bollywood News'];
+  const images = await createArticleImages(article, evidence);
+  article.html = buildArticleHtml(article, evidence, images);
+  article.sourceUrl = evidence.sourceUrl;
+  article.sourceTitle = topic.title;
+  article.pakistanDate = pkDate();
+  article.wordCount = wordCount;
+  article.internalLinksUsed = (article.html.match(/href=["']https:\/\/newzz4bolly\.blogspot\.com\//gi) || []).length;
+  fs.mkdirSync(WORK_DIR, { recursive: true });
+  fs.writeFileSync(ARTICLE_FILE, JSON.stringify(article, null, 2));
+  fs.writeFileSync(PREVIEW_FILE, '<!doctype html><meta charset="utf-8"><title>' +
+    escapeHtml(article.title) + '</title><h1>' + escapeHtml(article.title) + '</h1>' + article.html);
+  console.log('Prepared article: ' + article.title);
+  console.log('Words: ' + wordCount + '; images: 3; internal links: ' + article.internalLinksUsed);
+  console.log('Primary keyword: ' + article.primaryKeyword);
+  console.log('Source: ' + evidence.sourceUrl);
+  out('article_ready', 'true');
+}
+async function refreshAccessToken() {
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: required('GOOGLE_CLIENT_ID'),
+      client_secret: required('GOOGLE_CLIENT_SECRET'),
+      refresh_token: required('BLOGGER_REFRESH_TOKEN'),
+      grant_type: 'refresh_token'
+    })
+  });
+  const data = await response.json();
+  if (!response.ok || !data.access_token) {
+    throw new Error('Google token refresh failed: ' + (data.error_description || data.error || response.status));
+  }
+  return data.access_token;
+}
+async function bloggerRequest(url, token, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error('Blogger API HTTP ' + response.status + ': ' + (data.error?.message || JSON.stringify(data)));
+  return data;
+}
+async function publish() {
+  const article = JSON.parse(fs.readFileSync(ARTICLE_FILE, 'utf8'));
+  const token = await refreshAccessToken();
+  const base = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID);
+  const recent = await bloggerRequest(base + '/posts?status=LIVE&maxResults=100', token);
+  const existing = (recent.items || []).find(item =>
+    item.title === article.title || (item.content || '').includes(article.sourceUrl)
+  );
+  let post = existing;
+  if (!post) {
+    post = await bloggerRequest(base + '/posts/', token, {
+      method: 'POST',
+      body: JSON.stringify({
+        kind: 'blogger#post', title: article.title, content: article.html,
+        labels: article.labels, customMetaData: article.searchDescription
+      })
+    });
+  } else {
+    console.log('Duplicate guard: matching live Blogger post already exists; not creating another.');
+  }
+  const history = readHistory();
+  history.unshift({
+    pakistanDate: article.pakistanDate, createdAt: new Date().toISOString(),
+    title: article.title, sourceTitle: article.sourceTitle, sourceUrl: article.sourceUrl,
+    postId: post.id, postUrl: post.url || null
+  });
+  fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
+  fs.writeFileSync(HISTORY_FILE, JSON.stringify(history.slice(0, 180), null, 2) + '\n');
+  console.log('PUBLISHED: ' + (post.url || post.title));
+  console.log('Blogger post ID: ' + post.id);
+}
+const mode = process.argv[2];
+try {
+  if (mode === 'prepare') await prepare();
+  else if (mode === 'publish') await publish();
+  else throw new Error('Use: node scripts/daily-publisher.mjs prepare|publish');
+} catch (error) {
+  console.error('PUBLISHER ERROR: ' + error.message);
+  process.exitCode = 1;
+}
