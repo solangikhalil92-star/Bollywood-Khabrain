@@ -487,7 +487,7 @@ async function publishToday() {
     history[index].status = 'PUBLISHED';
     history[index].publishedAt = new Date().toISOString();
     history[index].postUrl = published.url || history[index].postUrl || null;
-    fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2) + '\\n');
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2) + '\n');
   }
   console.log('PUBLISHED TODAY: ' + (published.title || record.title));
   console.log('PUBLIC URL: ' + (published.url || 'Blogger returned no post URL'));
@@ -499,7 +499,7 @@ try {
   if (mode === 'prepare') await prepare();
   else if (mode === 'save-draft') await saveDraft();
   else if (mode === 'publish-today') await publishToday();
-  else throw new Error('Use: node scripts/daily-publisher.mjs prepare|save-draft');
+  else throw new Error('Use: node scripts/daily-publisher.mjs prepare|save-draft|publish-today');
 } catch (error) {
   console.error('PUBLISHER ERROR: ' + error.message);
   process.exitCode = 1;
