@@ -1,0 +1,67 @@
+name: Publish Today's Bollywood Khabrain Article (One Time)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bollywood-khabrain-one-time-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-today:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate publisher script
+        run: node --check scripts/daily-publisher.mjs
+
+      - name: Prepare today's article and three images if no draft exists yet
+        id: prepare
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4.1-mini
+          OPENAI_IMAGE_MODEL: gpt-image-1
+        run: node scripts/daily-publisher.mjs prepare
+
+      - name: Commit generated article images before publishing
+        if: steps.prepare.outputs.article_ready == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/article-images
+          if ! git diff --cached --quiet; then
+            git commit -m "Add images for today's Bollywood Khabrain article"
+            git push
+          fi
+
+      - name: Publish only today's Blogger draft
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+        run: node scripts/daily-publisher.mjs publish-today
+
+      - name: Record published status
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/published-history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record today's Bollywood Khabrain publication"
+            git push
+          fi
