@@ -118,7 +118,7 @@ function isAlreadyPublished(topic, history) {
     return created >= cutoff && (item.sourceUrl === topic.link || similarity(item.sourceTitle || '', topic.title) >= 0.78);
   });
 }
-async function getSourceEvidence(topic) {
+async function getSourceEvidence(topic, allTopics = []) {
   let fetched;
   try {
     fetched = await fetchText(topic.link, { accept: 'text/html,application/xhtml+xml' });
@@ -137,11 +137,35 @@ async function getSourceEvidence(topic) {
   const evidenceText = pageText.length >= 700 ? pageText : stripHtml(topic.summary);
   if (evidenceText.length < 350) throw new Error('Source page did not provide enough verifiable detail for: ' + topic.title);
   const finalUrl = /^https?:\/\//i.test(fetched.url) && !fetched.url.includes('news.google.com') ? fetched.url : topic.link;
+  const relatedCandidates = allTopics
+    .filter(item => item.link !== topic.link && similarity(topic.title, item.title) >= 0.28)
+    .slice(0, 4);
+  const relatedResults = await Promise.allSettled(relatedCandidates.map(async item => {
+    const page = await fetchText(item.link, { accept: 'text/html,application/xhtml+xml' });
+    const relatedHtml = page.text || '';
+    const match = relatedHtml.match(/<article\\b[^>]*>([\\s\\S]*?)<\\/article>/i)
+      || relatedHtml.match(/<main\\b[^>]*>([\\s\\S]*?)<\\/main>/i);
+    const relatedText = stripHtml(match ? match[1] : relatedHtml).slice(0, 7000);
+    if (relatedText.length < 500) throw new Error('Insufficient related source text');
+    const url = page.url.includes('news.google.com') ? item.link : page.url;
+    return { title: item.title, publisher: item.sourceName, url, publishedAt: item.publishedAt, evidence: relatedText };
+  }));
+  const usedHosts = new Set();
+  try { usedHosts.add(new URL(finalUrl).hostname); } catch {}
+  const corroboratingSources = relatedResults
+    .filter(result => result.status === 'fulfilled')
+    .map(result => result.value)
+    .filter(item => {
+      if (item.url === finalUrl || usedHosts.has(new URL(item.url).hostname)) return false;
+      usedHosts.add(new URL(item.url).hostname);
+      return true;
+    }).slice(0, 2);
   return {
     headline: topic.title, publisher: topic.sourceName, publishedAt: topic.publishedAt,
     sourceUrl: finalUrl, pageTitle: pageTitleMatch ? stripHtml(pageTitleMatch[1]) : '',
     pageDescription: description.slice(0, 600), sourceEvidence: evidenceText.slice(0, 15000),
-    feedSummary: stripHtml(topic.summary).slice(0, 1200), sourcePageFetched: pageText.length >= 700
+    feedSummary: stripHtml(topic.summary).slice(0, 1200), sourcePageFetched: pageText.length >= 700,
+    corroboratingSources
   };
 }
 async function getInternalLinks() {
@@ -182,7 +206,7 @@ function safeHtml(value) {
     .replace(/javascript\s*:/gi, '');
 }
 function validateArticleLinks(html, evidence, internalLinks) {
-  const allowed = new Set([evidence.sourceUrl, ...internalLinks.map(item => item.url)]);
+  const allowed = new Set([evidence.sourceUrl, ...(evidence.corroboratingSources || []).map(item => item.url), ...internalLinks.map(item => item.url)]);
   return String(html || '').replace(/<a\b([^>]*?)href=(["'])(.*?)\2([^>]*)>([\s\S]*?)<\/a>/gi,
     (whole, before, quote, url, after, label) => allowed.has(url) ? whole : label);
 }
@@ -280,6 +304,12 @@ function buildArticleHtml(article, evidence, images) {
       escapeHtml(sourceUrl) + '" target="_blank" rel="nofollow noopener">' +
       escapeHtml(evidence.publisher || 'the original source') + '</a>.</p>';
   }
+  const additionalSources = evidence.corroboratingSources || [];
+  if (additionalSources.length) {
+    html += '<ul>' + additionalSources.map(item => '<li><a href="' + escapeHtml(item.url) +
+      '" target="_blank" rel="nofollow noopener">' + escapeHtml(item.publisher || item.title) +
+      '</a> — related coverage</li>').join('') + '</ul>';
+  }
   const hero = images.find(x => x.key === 'hero');
   const horizontal = images.find(x => x.key === 'horizontal');
   const vertical = images.find(x => x.key === 'vertical');
@@ -311,7 +341,7 @@ async function prepare() {
   for (const candidate of topics) {
     if (isAlreadyPublished(candidate, history)) continue;
     try {
-      const candidateEvidence = await getSourceEvidence(candidate);
+      const candidateEvidence = await getSourceEvidence(candidate, topics);
       topic = candidate;
       evidence = candidateEvidence;
       break;
