@@ -33,18 +33,21 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Validate publisher script syntax
+        run: node --check scripts/daily-publisher.mjs
+
       - name: Generate researched article and three promotional-style images
         id: prepare
         env:
-          BLOGGER_BLOG_ID: \${{ secrets.BLOGGER_BLOG_ID }}
-          OPENAI_API_KEY: \${{ secrets.OPENAI_API_KEY }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: gpt-4.1-mini
           OPENAI_IMAGE_MODEL: gpt-image-1
-          PUBLISH_MODE: \${{ github.event_name == 'schedule' || inputs.publish }}
+          PUBLISH_MODE: ${{ github.event_name == 'schedule' || inputs.publish }}
         run: node scripts/daily-publisher.mjs prepare
 
-      - name: Commit article images so Blogger can display them
-        if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
+      - name: Commit generated images to the public repository
+        if: steps.prepare.outputs.article_ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -57,10 +60,10 @@ jobs:
       - name: Publish article publicly to Blogger
         if: steps.prepare.outputs.article_ready == 'true' && (github.event_name == 'schedule' || inputs.publish == true)
         env:
-          BLOGGER_BLOG_ID: \${{ secrets.BLOGGER_BLOG_ID }}
-          GOOGLE_CLIENT_ID: \${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: \${{ secrets.GOOGLE_CLIENT_SECRET }}
-          BLOGGER_REFRESH_TOKEN: \${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
         run: |
           sleep 8
           node scripts/daily-publisher.mjs publish
