@@ -328,51 +328,52 @@ function insertAfterParagraphs(html, count, marker) {
     return match + (seen === count ? marker : '');
   });
 }
-async function generateImage(prompt, size) {
-  const response = await fetch('https://api.openai.com/v1/images/generations', {
-    method: 'POST',
-    headers: { authorization: 'Bearer ' + required('OPENAI_API_KEY'), 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1', prompt, size,
-      quality: 'low', output_format: 'jpeg', n: 1
-    }),
-    signal: AbortSignal.timeout(180000)
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error('OpenAI image generation failed: ' + (data.error?.message || response.status));
-  const encoded = data.data?.[0]?.b64_json;
-  if (!encoded) throw new Error('Image API returned no image data.');
-  return Buffer.from(encoded, 'base64');
+function svgEscape(value) {
+  return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').slice(0, 180);
+}
+function createEditorialSvg(article, variant) {
+  const title = svgEscape(article.title || 'Bollywood entertainment news');
+  const lower = String(article.title || '').toLowerCase();
+  const isMusic = /music|song|singer|album|soundtrack/.test(lower);
+  const isOtt = /ott|stream|netflix|prime|series|web series/.test(lower);
+  const isBoxOffice = /box office|collection|theatrical|ticket/.test(lower);
+  const accent = isMusic ? '#ff4f91' : isOtt ? '#31c6b5' : isBoxOffice ? '#ffb02e' : '#ff795e';
+  const accent2 = isMusic ? '#7547d8' : isOtt ? '#477de0' : isBoxOffice ? '#ef557b' : '#4b70d8';
+  const scene = isMusic
+    ? '<path d="M620 245v245c-45-20-105 5-105 55 0 38 40 57 80 42 33-12 55-39 55-73V300l130-30v175c-45-20-105 5-105 55 0 38 40 57 80 42 33-12 55-39 55-73V210z" fill="none" stroke="#2d3154" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M250 260q-50-45-85 5t20 90q-35 55 15 90t90-20q55 25 85-25t-15-85q20-60-35-80t-75 25z" fill="' + accent + '" opacity=".8"/>'
+    : isOtt
+    ? '<rect x="470" y="205" width="390" height="265" rx="30" fill="#fff" stroke="#2d3154" stroke-width="14"/><rect x="495" y="230" width="340" height="215" rx="18" fill="' + accent2 + '"/><path d="M625 280l110 70-110 70z" fill="#fff" stroke="#2d3154" stroke-width="8" stroke-linejoin="round"/><path d="M575 505h180M665 470v35" stroke="#2d3154" stroke-width="14" stroke-linecap="round"/>'
+    : isBoxOffice
+    ? '<path d="M490 230h330v270H490z" fill="#fff" stroke="#2d3154" stroke-width="13"/><path d="M490 285h330M490 445h330" stroke="#2d3154" stroke-width="9" stroke-dasharray="14 12"/><path d="M555 340h190" stroke="' + accent + '" stroke-width="22" stroke-linecap="round"/><path d="M555 390h130" stroke="' + accent2 + '" stroke-width="17" stroke-linecap="round"/>'
+    : '<path d="M490 230l95-55 95 55v210l-95 55-95-55z" fill="#fff" stroke="#2d3154" stroke-width="13" stroke-linejoin="round"/><path d="M585 175v320M490 230l95 55 95-55M490 440l95-55 95 55" fill="none" stroke="#2d3154" stroke-width="10"/><circle cx="585" cy="335" r="52" fill="' + accent + '" stroke="#2d3154" stroke-width="10"/>';
+  const variantArt = variant === 'hero'
+    ? '<path d="M90 500l90-155 90 155z" fill="' + accent + '" stroke="#2d3154" stroke-width="10" stroke-linejoin="round"/><circle cx="180" cy="310" r="62" fill="#ffd36b" stroke="#2d3154" stroke-width="10"/><path d="M120 580q60-65 120 0" fill="none" stroke="#2d3154" stroke-width="12" stroke-linecap="round"/>'
+    : '<path d="M100 220q70-80 140 0t140 0" fill="none" stroke="' + accent + '" stroke-width="17" stroke-linecap="round"/><path d="M110 520q90-90 180 0t180 0" fill="none" stroke="' + accent2 + '" stroke-width="17" stroke-linecap="round"/><circle cx="190" cy="370" r="54" fill="#ffd36b" stroke="#2d3154" stroke-width="10"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="' + title + '">' +
+    '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0d6"/><stop offset=".52" stop-color="#f9d8ed"/><stop offset="1" stop-color="#d9e9ff"/></linearGradient><pattern id="grain" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M2 5l4-2m5 9l4-2m-9 5l3-1" stroke="#7c6680" stroke-width="1" opacity=".16"/></pattern></defs>' +
+    '<rect width="1200" height="675" rx="38" fill="url(#bg)"/><rect width="1200" height="675" rx="38" fill="url(#grain)"/>' +
+    '<path d="M45 90q160-80 310 0M850 590q150-80 300 0" fill="none" stroke="#fff" stroke-width="20" opacity=".65" stroke-linecap="round"/>' +
+    '<g opacity=".95">' + variantArt + scene + '</g>' +
+    '<g fill="none" stroke="#2d3154" stroke-width="8" stroke-linecap="round" opacity=".7"><path d="M930 140l18 32 36 5-26 25 6 36-34-17-33 17 6-36-27-25 37-5z"/><path d="M1010 390l12 22 25 4-18 17 4 25-23-12-22 12 4-25-18-17 25-4z"/></g>' +
+    '<path d="M70 615q240-35 480 0t580 0" fill="none" stroke="#fff" stroke-width="10" opacity=".8"/>' +
+    '</svg>';
 }
 async function createArticleImages(article, evidence) {
   fs.mkdirSync(IMAGE_DIR, { recursive: true });
-  const base = 'Create original premium Bollywood entertainment editorial artwork about: ' +
-    article.title + '. Story context: ' + evidence.sourceEvidence.slice(0, 1200) + '. ' +
-    'Use polished commercial campaign art direction with cinematic lighting, refined colour grading, ' +
-    'clear visual hierarchy and one strong focal subject. It must be an illustrative creative, not a real photograph. ' +
-    'Do not imitate or depict the likeness of any real actor or public figure. Do not use film logos, studio logos, ' +
-    'brand marks, watermarks, fake quotes, fake reviews, fake awards, readable text or claims of endorsement. ' +
-    'Do not make it look like an official movie poster or a real paid brand advertisement.';
+  const baseName = pkDate() + '-' + slugify(article.slug || article.title);
   const specs = [
-    { key: 'hero', size: '1536x1024', prompt: base + ' Make a cinematic editorial cover image, landscape composition, wide visual breathing room.' },
-    { key: 'horizontal', size: '1536x1024', prompt: base + ' Make a glossy horizontal promotional-banner-style editorial creative, extra-wide central composition, suitable for a landscape display.' },
-    { key: 'vertical', size: '1024x1536', prompt: base + ' Make a premium vertical entertainment campaign-style editorial creative, portrait composition, strong top-to-bottom visual hierarchy.' }
+    { key: 'hero', variant: 'hero', alt: 'Colourful hand-drawn editorial illustration for ' + article.title },
+    { key: 'horizontal', variant: 'detail', alt: 'Second colourful pencil-style editorial illustration about ' + article.title }
   ];
   const images = [];
-  const baseName = pkDate() + '-' + slugify(article.slug || article.title);
   for (const spec of specs) {
-    const bytes = await generateImage(spec.prompt, spec.size);
-    const filename = baseName + '-' + spec.key + '.jpg';
-    fs.writeFileSync(path.join(IMAGE_DIR, filename), bytes);
+    const filename = baseName + '-' + spec.key + '.svg';
+    fs.writeFileSync(path.join(IMAGE_DIR, filename), createEditorialSvg(article, spec.variant), 'utf8');
     const url = 'https://raw.githubusercontent.com/' + REPO + '/main/public/article-images/' + filename;
-    const alt = spec.key === 'hero'
-      ? 'Cinematic editorial illustration for ' + article.title
-      : spec.key === 'horizontal'
-        ? 'Horizontal promotional-style editorial artwork about ' + article.title
-        : 'Vertical advertisement-style editorial artwork about ' + article.title;
     images.push({
-      key: spec.key, url, alt,
-      caption: 'AI-generated editorial illustration for Bollywood Khabrain; not an official film still, endorsement or paid advertisement.'
+      key: spec.key, url, alt: spec.alt,
+      caption: 'Original computer-generated editorial illustration for Bollywood Khabrain; not an official film still or endorsement.'
     });
   }
   return images;
@@ -393,10 +394,8 @@ function buildArticleHtml(article, evidence, images) {
   }
   const hero = images.find(x => x.key === 'hero');
   const horizontal = images.find(x => x.key === 'horizontal');
-  const vertical = images.find(x => x.key === 'vertical');
   html = addFigure(html, hero.url, hero.alt, hero.caption, 'hero');
   html = addFigure(html, horizontal.url, horizontal.alt, horizontal.caption, 'horizontal');
-  html = addFigure(html, vertical.url, vertical.alt, vertical.caption, 'vertical');
   html = insertAfterParagraphs(html, 3, '\n<!-- BK_AD_SLOT_HORIZONTAL: connect an approved AdSense responsive display unit here. -->');
   const h2s = [...html.matchAll(/<h2\b[^>]*>/gi)];
   if (h2s.length >= 3) {
@@ -507,7 +506,7 @@ async function prepare() {
   fs.writeFileSync(PREVIEW_FILE, '<!doctype html><meta charset="utf-8"><title>' +
     escapeHtml(article.title) + '</title><h1>' + escapeHtml(article.title) + '</h1>' + previewHtml);
   console.log('Prepared article: ' + article.title);
-  console.log('Words: ' + wordCount + '; images: 3; internal links: ' + article.internalLinksUsed);
+  console.log('Words: ' + wordCount + '; images: 2; internal links: ' + article.internalLinksUsed);
   console.log('Primary keyword: ' + article.primaryKeyword);
   console.log('Source: ' + evidence.sourceUrl);
   out('article_ready', 'true');
