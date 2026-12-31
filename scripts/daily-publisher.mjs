@@ -118,6 +118,29 @@ function isAlreadyPublished(topic, history) {
     return created >= cutoff && (item.sourceUrl === topic.link || similarity(item.sourceTitle || '', topic.title) >= 0.78);
   });
 }
+function extractArticleText(html) {
+  const source = String(html || '');
+  const candidates = [];
+  for (const tag of ['article', 'main', 'body']) {
+    const match = source.match(new RegExp('<' + tag + '\\b[^>]*>([\\s\\S]*?)<\\/' + tag + '\\s*>', 'i'));
+    if (match) candidates.push(stripHtml(match[1]));
+  }
+  candidates.push(stripHtml(source));
+  const articleBodyMatches = [...source.matchAll(/"articleBody"\s*:\s*"((?:\\.|[^"\\])*)"/gi)];
+  for (const match of articleBodyMatches) {
+    try { candidates.push(stripHtml(JSON.parse('"' + match[1] + '"'))); } catch {}
+  }
+  return candidates.sort((a, b) => b.length - a.length)[0] || '';
+}
+function extractMetaDescription(html) {
+  const tags = String(html || '').match(/<meta\b[^>]*>/gi) || [];
+  for (const tag of tags) {
+    if (!/(name|property)=["'](?:description|og:description|twitter:description)["']/i.test(tag)) continue;
+    const match = tag.match(/content=["']([^"']+)["']/i);
+    if (match) return decodeEntities(match[1]);
+  }
+  return '';
+}
 async function getSourceEvidence(topic, allTopics = []) {
   let fetched;
   try {
@@ -126,27 +149,32 @@ async function getSourceEvidence(topic, allTopics = []) {
     fetched = { text: '', url: topic.link, fetchError: error.message };
   }
   const html = fetched.text || '';
-  const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)
-    || html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
-  const contentHtml = articleMatch ? articleMatch[1] : html;
-  const pageText = stripHtml(contentHtml).slice(0, 18000);
+  const pageText = extractArticleText(html).slice(0, 18000);
   const pageTitleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const descriptionMatch = html.match(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]+content=["']([^"']+)["']/i)
-    || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["'](?:description|og:description)["']/i);
-  const description = descriptionMatch ? decodeEntities(descriptionMatch[1]) : '';
-  const evidenceText = pageText.length >= 700 ? pageText : stripHtml(topic.summary);
-  if (evidenceText.length < 350) throw new Error('Source page did not provide enough verifiable detail for: ' + topic.title);
+  const description = extractMetaDescription(html);
+  const feedSummary = stripHtml(topic.summary).slice(0, 1800);
+  const evidenceParts = [pageText, description, feedSummary]
+    .map(value => String(value || '').trim())
+    .filter((value, index, all) => value.length >= 80 && all.indexOf(value) === index);
+  const evidenceText = evidenceParts.join('\n\n[Additional source metadata / RSS summary]\n\n').slice(0, 15000);
+  if (evidenceText.replace(/\s/g, '').length < 450) {
+    throw new Error('Publisher page, metadata and RSS summary together provided fewer than 450 usable characters' +
+      (fetched.fetchError ? ' (' + fetched.fetchError + ')' : ''));
+  }
   const finalUrl = /^https?:\/\//i.test(fetched.url) && !fetched.url.includes('news.google.com') ? fetched.url : topic.link;
   const relatedCandidates = allTopics
     .filter(item => item.link !== topic.link && similarity(topic.title, item.title) >= 0.28)
-    .slice(0, 4);
+    .slice(0, 8);
   const relatedResults = await Promise.allSettled(relatedCandidates.map(async item => {
     const page = await fetchText(item.link, { accept: 'text/html,application/xhtml+xml' });
     const relatedHtml = page.text || '';
-    const relatedText = stripHtml(relatedHtml).slice(0, 7000);
-    if (relatedText.length < 500) throw new Error('Insufficient related source text');
+    const relatedText = extractArticleText(relatedHtml).slice(0, 7000);
+    const relatedDescription = extractMetaDescription(relatedHtml);
+    const relatedEvidence = [relatedText, relatedDescription, stripHtml(item.summary).slice(0, 1000)]
+      .filter(value => String(value || '').trim().length >= 80).join('\n\n');
+    if (relatedEvidence.replace(/\s/g, '').length < 350) throw new Error('Insufficient related source text');
     const url = page.url.includes('news.google.com') ? item.link : page.url;
-    return { title: item.title, publisher: item.sourceName, url, publishedAt: item.publishedAt, evidence: relatedText };
+    return { title: item.title, publisher: item.sourceName, url, publishedAt: item.publishedAt, evidence: relatedEvidence };
   }));
   const usedHosts = new Set();
   try { usedHosts.add(new URL(finalUrl).hostname); } catch {}
@@ -154,15 +182,17 @@ async function getSourceEvidence(topic, allTopics = []) {
     .filter(result => result.status === 'fulfilled')
     .map(result => result.value)
     .filter(item => {
-      if (item.url === finalUrl || usedHosts.has(new URL(item.url).hostname)) return false;
-      usedHosts.add(new URL(item.url).hostname);
-      return true;
+      try {
+        if (item.url === finalUrl || usedHosts.has(new URL(item.url).hostname)) return false;
+        usedHosts.add(new URL(item.url).hostname);
+        return true;
+      } catch { return false; }
     }).slice(0, 2);
   return {
     headline: topic.title, publisher: topic.sourceName, publishedAt: topic.publishedAt,
     sourceUrl: finalUrl, pageTitle: pageTitleMatch ? stripHtml(pageTitleMatch[1]) : '',
-    pageDescription: description.slice(0, 600), sourceEvidence: evidenceText.slice(0, 15000),
-    feedSummary: stripHtml(topic.summary).slice(0, 1200), sourcePageFetched: pageText.length >= 700,
+    pageDescription: description.slice(0, 900), sourceEvidence: evidenceText,
+    feedSummary, sourcePageFetched: pageText.replace(/\s/g, '').length >= 450,
     corroboratingSources
   };
 }
@@ -348,9 +378,7 @@ async function prepare() {
     }
   }
   if (!topic || !evidence) {
-    console.log('SKIP: No sufficiently detailed, non-duplicate source was available. Nothing will be published.');
-    out('article_ready', 'false');
-    return;
+    throw new Error('No sufficiently detailed, non-duplicate Bollywood source was available after checking ' + topics.length + ' recent RSS stories. No article was generated and nothing was sent to Blogger.');
   }
   const internalLinks = await getInternalLinks();
   const system = 'You are the senior editor and SEO researcher for Bollywood Khabrain. Write original, genuinely useful English entertainment journalism. Never copy source wording, never fabricate facts, quotes, dates, figures, people, release details, links or claims. Use only evidence supplied; distinguish confirmed facts from attributed reports and uncertainty. Do not claim independent interviews or reporting. Return valid JSON only.';
