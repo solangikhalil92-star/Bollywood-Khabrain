@@ -61,8 +61,8 @@ jobs:
           sleep 8
           node scripts/daily-publisher.mjs save-draft
 
-      - name: Publish today's generated article publicly on Blogger
-        if: steps.prepare.outputs.article_ready == 'true'
+      - name: Publish today's prepared or recovered Blogger draft publicly
+        if: steps.prepare.outputs.article_ready == 'true' || steps.prepare.outputs.publish_existing_draft == 'true'
         env:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -71,7 +71,7 @@ jobs:
         run: node scripts/daily-publisher.mjs publish-today
 
       - name: Save publishing duplicate-protection history
-        if: steps.prepare.outputs.article_ready == 'true'
+        if: steps.prepare.outputs.article_ready == 'true' || steps.prepare.outputs.publish_existing_draft == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
