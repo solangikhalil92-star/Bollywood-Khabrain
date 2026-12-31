@@ -236,21 +236,49 @@ async function getInternalLinks() {
   }
 }
 async function groqJson(system, prompt) {
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { authorization: 'Bearer ' + required('GROQ_API_KEY'), 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b', temperature: 0.35,
-      response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }]
-    }),
-    signal: AbortSignal.timeout(90000)
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error('Groq article request failed (HTTP ' + response.status + '): ' + (data.error?.message || 'Unknown API error'));
-  const content = data.choices?.[0]?.message?.content;
-  if (!content) throw new Error('OpenAI returned an empty article response.');
-  return JSON.parse(content);
+  const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
+  const headers = { authorization: 'Bearer ' + required('GROQ_API_KEY'), 'content-type': 'application/json' };
+  const messages = [
+    { role: 'system', content: system + ' Your complete response must be exactly one valid JSON object. Do not use Markdown fences or add commentary.' },
+    { role: 'user', content: prompt + '\\n\\nIMPORTANT: Output exactly one complete JSON object and nothing else. Escape HTML and string characters correctly.' }
+  ];
+  const request = async (jsonMode) => {
+    const body = {
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+      temperature: 0.35,
+      max_completion_tokens: 8192,
+      messages
+    };
+    if (jsonMode) body.response_format = { type: 'json_object' };
+    const response = await fetch(endpoint, {
+      method: 'POST', headers, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(120000)
+    });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  };
+  let result = await request(true);
+  if (!result.response.ok && /Failed to generate JSON|failed_generation/i.test(result.data.error?.message || '')) {
+    console.log('Groq JSON mode could not complete; retrying once with explicit JSON-only prompt.');
+    result = await request(false);
+  }
+  if (!result.response.ok) {
+    throw new Error('Groq article request failed (HTTP ' + result.response.status + '): ' +
+      (result.data.error?.message || 'Unknown API error'));
+  }
+  const choice = result.data.choices?.[0];
+  let output = choice?.message?.content;
+  if (Array.isArray(output)) output = output.map(part => part.text || '').join('');
+  if (!output) throw new Error('Groq returned an empty article response (finish reason: ' + (choice?.finish_reason || 'unknown') + ').');
+  output = String(output).trim().replace(/^\`\`\`(?:json)?\\s*/i, '').replace(/\\s*\`\`\`$/, '');
+  const start = output.indexOf('{');
+  const end = output.lastIndexOf('}');
+  if (start >= 0 && end > start) output = output.slice(start, end + 1);
+  try {
+    return JSON.parse(output);
+  } catch (error) {
+    throw new Error('Groq returned malformed JSON: ' + error.message + '. Finish reason: ' + (choice?.finish_reason || 'unknown'));
+  }
 }
 function safeHtml(value) {
   return String(value || '')
