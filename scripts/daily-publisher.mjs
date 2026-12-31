@@ -160,13 +160,30 @@ async function getSourceEvidence(topic, allTopics = []) {
   const pageTitleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const description = extractMetaDescription(html);
   const feedSummary = stripHtml(topic.summary).slice(0, 1800);
-  const evidenceParts = [pageText, description, feedSummary]
+  // When publisher pages block automated readers, build evidence from multiple
+  // independent RSS reports about the same event instead of discarding every story.
+  const relatedFeedItems = allTopics
+    .filter(item => item.link !== topic.link &&
+      item.sourceName !== topic.sourceName &&
+      similarity(topic.title, item.title) >= 0.38 &&
+      stripHtml(item.summary).length >= 80)
+    .sort((a, b) => similarity(topic.title, b.title) - similarity(topic.title, a.title))
+    .slice(0, 5);
+  const relatedFeedEvidence = relatedFeedItems.map(item =>
+    '[Related report from ' + item.sourceName + '] ' + item.title + '\n' + stripHtml(item.summary).slice(0, 1200)
+  );
+  const evidenceParts = [pageText, description, feedSummary, ...relatedFeedEvidence]
     .map(value => String(value || '').trim())
     .filter((value, index, all) => value.length >= 80 && all.indexOf(value) === index);
-  const evidenceText = evidenceParts.join('\n\n[Additional source metadata / RSS summary]\n\n').slice(0, 15000);
+  const evidenceText = evidenceParts.join('\n\n[Additional independent publisher evidence]\n\n').slice(0, 15000);
   const usableEvidenceLength = evidenceText.replace(/\s/g, '').length;
-  if (usableEvidenceLength < 400) {
-    throw new Error('Publisher page, metadata and direct RSS summary together provided only ' + usableEvidenceLength + ' usable characters' +
+  const independentPublisherCount = new Set([
+    topic.sourceName,
+    ...relatedFeedItems.map(item => item.sourceName)
+  ]).size;
+  if (usableEvidenceLength < 400 || (pageText.replace(/\s/g, '').length < 450 && independentPublisherCount < 2)) {
+    throw new Error('Publisher page and independent RSS reports provided only ' + usableEvidenceLength +
+      ' usable characters across ' + independentPublisherCount + ' publisher(s)' +
       (fetched.fetchError ? ' (' + fetched.fetchError + ')' : ''));
   }
   const finalUrl = /^https?:\/\//i.test(fetched.url) && !fetched.url.includes('news.google.com') ? fetched.url : topic.link;
