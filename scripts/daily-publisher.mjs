@@ -247,7 +247,7 @@ async function groqJson(system, prompt) {
   const headers = { authorization: 'Bearer ' + required('GROQ_API_KEY'), 'content-type': 'application/json' };
   const messages = [
     { role: 'system', content: system + ' Your complete response must be exactly one valid JSON object. Do not use Markdown fences or add commentary.' },
-    { role: 'user', content: prompt + '\\n\\nIMPORTANT: Output exactly one complete JSON object and nothing else. Escape HTML and string characters correctly.' }
+    { role: 'user', content: prompt + '\n\nIMPORTANT: Output exactly one complete JSON object and nothing else. Escape HTML and string characters correctly.' }
   ];
   const request = async (jsonMode) => {
     const body = {
@@ -475,7 +475,7 @@ async function prepare() {
   }
   if (article.searchDescription.length > 159) article.searchDescription = article.searchDescription.slice(0, 159).trim();
   article.html = validateArticleLinks(article.html, evidence, internalLinks);
-  let wordCount = stripHtml(article.html).split(/\\s+/).filter(Boolean).length;
+  let wordCount = stripHtml(article.html).split(/\s+/).filter(Boolean).length;
   if (wordCount < 450) {
     console.log('Groq article was short (' + wordCount + ' words); requesting one evidence-bound expansion retry.');
     const retryPrompt = [
@@ -483,17 +483,17 @@ async function prepare() {
       'The previous draft was only ' + wordCount + ' words. Add meaningful context, explain confirmed details, clarify what remains unconfirmed, explain reader relevance, and write 3–5 concise FAQs only where supplied evidence supports them.',
       'Do not pad, repeat points, invent facts, quotes, dates, names, numbers, release details or speculate. Never add unsupported details to meet length.',
       'Keep the same JSON keys and clean Blogger-compatible HTML. Return one JSON object only.',
-      'PREVIOUS ARTICLE JSON:\\n' + JSON.stringify(article),
-      'SOURCE EVIDENCE JSON:\\n' + JSON.stringify(evidence),
-      'POSSIBLE INTERNAL LINKS JSON:\\n' + JSON.stringify(internalLinks)
-    ].join('\\n\\n');
+      'PREVIOUS ARTICLE JSON:\n' + JSON.stringify(article),
+      'SOURCE EVIDENCE JSON:\n' + JSON.stringify(evidence),
+      'POSSIBLE INTERNAL LINKS JSON:\n' + JSON.stringify(internalLinks)
+    ].join('\n\n');
     article = await groqJson(system, retryPrompt);
     if (!article.title || !article.html || !article.searchDescription) {
       throw new Error('Groq expansion retry missed required SEO fields; no Blogger draft was saved.');
     }
     if (article.searchDescription.length > 159) article.searchDescription = article.searchDescription.slice(0, 159).trim();
     article.html = validateArticleLinks(article.html, evidence, internalLinks);
-    wordCount = stripHtml(article.html).split(/\\s+/).filter(Boolean).length;
+    wordCount = stripHtml(article.html).split(/\s+/).filter(Boolean).length;
   }
   if (wordCount < 450) throw new Error('Generated article remained too short after one retry (' + wordCount + ' words); source evidence may not support a longer article. No post was published.');
   article.labels = Array.isArray(article.labels) ? article.labels.slice(0, 6) : ['Bollywood News'];
