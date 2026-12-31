@@ -17,7 +17,13 @@ const FEEDS = [
   { url: 'https://api.livehindustan.com/feeds/rss/entertainment/rssfeed.xml', source: 'Live Hindustan', rank: 0 },
   { url: 'https://news.google.com/rss/search?q=Bollywood+OR+Hindi+cinema+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
   { url: 'https://news.google.com/rss/search?q=Bollywood+film+trailer+actor+actress+box+office+OTT+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
-  { url: 'https://news.google.com/rss/search?q=Bollywood+film+industry+celebrity+news+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 }
+  { url: 'https://news.google.com/rss/search?q=Bollywood+film+industry+celebrity+news+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
+  { url: 'https://news.google.com/rss/search?q=Bollywood+movie+announcement+first+look+trailer+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
+  { url: 'https://news.google.com/rss/search?q=Bollywood+music+song+singer+soundtrack+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
+  { url: 'https://news.google.com/rss/search?q=Bollywood+OTT+release+streaming+series+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
+  { url: 'https://news.google.com/rss/search?q=Bollywood+box+office+collection+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
+  { url: 'https://news.google.com/rss/search?q=site%3Aindianexpress.com%2Farticle%2Fentertainment%2F+Bollywood+when:3d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 2 },
+  { url: 'https://news.google.com/rss/search?q=site%3Ahindustantimes.com%2Fentertainment%2Fbollywood+when:3d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 2 }
 ];
 
 function required(name) {
@@ -63,9 +69,9 @@ function parseFeed(xml, fallbackSource = 'RSS publisher') {
       const m = block.match(/<(?:[\w.-]+:)?link\b[^>]*href=["']([^"']+)["']/i);
       link = m ? m[1] : '';
     }
-    const dateText = xmlTag(block, 'pubDate') || xmlTag(block, 'published') || xmlTag(block, 'updated');
+    const dateText = xmlTag(block, 'pubDate') || xmlTag(block, 'published') || xmlTag(block, 'updated') || xmlTag(block, 'date');
     const date = dateText ? new Date(dateText) : null;
-    const summary = xmlTag(block, 'description') || xmlTag(block, 'summary') || xmlTag(block, 'content');
+    const summary = xmlTag(block, 'description') || xmlTag(block, 'summary') || xmlTag(block, 'content') || xmlTag(block, 'encoded');
     const sourceName = xmlTag(block, 'source') || fallbackSource;
     if (!title || !/^https?:\/\//i.test(link)) return null;
     return { title, link, summary, sourceName, publishedAt: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null };
@@ -88,6 +94,7 @@ async function discoverTopics() {
   const all = settled.filter(x => x.status === 'fulfilled').flatMap(x => x.value);
   const failed = settled.map((x, i) => x.status === 'rejected' ? FEEDS[i].source + ': ' + x.reason.message : null).filter(Boolean);
   console.log('RSS feeds: ' + (FEEDS.length - failed.length) + '/' + FEEDS.length + ' fetched; stories parsed: ' + all.length);
+  if (!all.length) console.log('No RSS entries parsed. Feed endpoints may have returned empty or non-RSS responses; inspect the feed errors above.');
   if (failed.length) console.log('RSS feed errors: ' + failed.join(' | '));
   if (!all.length) throw new Error('No Bollywood RSS stories could be fetched from direct publishers or Google News.');
   const cutoff = Date.now() - 72 * 60 * 60 * 1000;
@@ -418,9 +425,9 @@ async function prepare() {
     return;
   }
   if (todayRecord?.status === 'DRAFT') {
-    console.log('RECOVERY: Found an existing Blogger draft for today. It will be published instead of generating a duplicate.');
+    console.log('SKIP: A Blogger draft is already saved for Pakistan date ' + pkDate() + '. It remains a draft for manual review; no public publish action is available.');
     out('article_ready', 'false');
-    out('publish_existing_draft', 'true');
+    out('publish_existing_draft', 'false');
     return;
   }
   out('publish_existing_draft', 'false');
@@ -464,7 +471,7 @@ async function prepare() {
   ].join('\n\n');
   let article = await groqJson(system, prompt);
   if (!article.title || !article.html || !article.searchDescription) {
-    throw new Error('Article output missed required SEO fields; no post was published.');
+    throw new Error('Article output missed required SEO fields; no Blogger draft was saved.');
   }
   if (article.searchDescription.length > 159) article.searchDescription = article.searchDescription.slice(0, 159).trim();
   article.html = validateArticleLinks(article.html, evidence, internalLinks);
@@ -482,7 +489,7 @@ async function prepare() {
     ].join('\\n\\n');
     article = await groqJson(system, retryPrompt);
     if (!article.title || !article.html || !article.searchDescription) {
-      throw new Error('Groq expansion retry missed required SEO fields; no post was published.');
+      throw new Error('Groq expansion retry missed required SEO fields; no Blogger draft was saved.');
     }
     if (article.searchDescription.length > 159) article.searchDescription = article.searchDescription.slice(0, 159).trim();
     article.html = validateArticleLinks(article.html, evidence, internalLinks);
@@ -570,37 +577,11 @@ async function saveDraft() {
   console.log('This article was saved as a draft and was NOT published publicly.');
 }
 
-async function publishToday() {
-  const today = pkDate();
-  let history = readHistory();
-  const record = history.find(item => item.pakistanDate === today && item.status === 'DRAFT' && item.postId);
-  if (!record) {
-    const alreadyPublished = history.find(item => item.pakistanDate === today && item.status === 'PUBLISHED');
-    if (alreadyPublished) throw new Error('Today\'s article is already marked PUBLISHED; refusing a duplicate publish.');
-    throw new Error('No reviewed Blogger draft for today was found. Prepare and review the draft first.');
-  }
-  const token = await refreshAccessToken();
-  const base = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID);
-  const published = await bloggerRequest(base + '/posts/' + encodeURIComponent(record.postId) + '/publish', token, { method: 'POST' });
-  history = readHistory();
-  const index = history.findIndex(item => item.postId === record.postId);
-  if (index >= 0) {
-    history[index].status = 'PUBLISHED';
-    history[index].publishedAt = new Date().toISOString();
-    history[index].postUrl = published.url || history[index].postUrl || null;
-    fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2) + '\n');
-  }
-  console.log('PUBLISHED TODAY: ' + (published.title || record.title));
-  console.log('PUBLIC URL: ' + (published.url || 'Blogger returned no post URL'));
-  console.log('Only the existing reviewed draft for today was published.');
-}
-
 const mode = process.argv[2];
 try {
   if (mode === 'prepare') await prepare();
   else if (mode === 'save-draft') await saveDraft();
-  else if (mode === 'publish-today') await publishToday();
-  else throw new Error('Use: node scripts/daily-publisher.mjs prepare|save-draft|publish-today');
+  else throw new Error('Use: node scripts/daily-publisher.mjs prepare|save-draft');
 } catch (error) {
   console.error('PUBLISHER ERROR: ' + error.message);
   process.exitCode = 1;
