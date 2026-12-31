@@ -358,11 +358,20 @@ async function prepare() {
   required('BLOGGER_BLOG_ID');
   required('OPENAI_API_KEY');
   const history = readHistory();
-  if (history.some(item => item.pakistanDate === pkDate())) {
-    console.log('SKIP: A Blogger draft is already recorded for Pakistan date ' + pkDate() + '.');
+  const todayRecord = history.find(item => item.pakistanDate === pkDate() && item.postId);
+  if (todayRecord?.status === 'PUBLISHED') {
+    console.log('SKIP: A public Blogger article is already recorded for Pakistan date ' + pkDate() + '.');
     out('article_ready', 'false');
+    out('publish_existing_draft', 'false');
     return;
   }
+  if (todayRecord?.status === 'DRAFT') {
+    console.log('RECOVERY: Found an existing Blogger draft for today. It will be published instead of generating a duplicate.');
+    out('article_ready', 'false');
+    out('publish_existing_draft', 'true');
+    return;
+  }
+  out('publish_existing_draft', 'false');
   const topics = await discoverTopics();
   let topic = null;
   let evidence = null;
