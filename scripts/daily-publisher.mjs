@@ -235,19 +235,19 @@ async function getInternalLinks() {
     return [];
   }
 }
-async function openAiJson(system, prompt) {
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+async function groqJson(system, prompt) {
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
-    headers: { authorization: 'Bearer ' + required('OPENAI_API_KEY'), 'content-type': 'application/json' },
+    headers: { authorization: 'Bearer ' + required('GROQ_API_KEY'), 'content-type': 'application/json' },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini', temperature: 0.35,
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b', temperature: 0.35,
       response_format: { type: 'json_object' },
       messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }]
     }),
     signal: AbortSignal.timeout(90000)
   });
   const data = await response.json();
-  if (!response.ok) throw new Error('OpenAI article request failed: ' + (data.error?.message || response.status));
+  if (!response.ok) throw new Error('Groq article request failed (HTTP ' + response.status + '): ' + (data.error?.message || 'Unknown API error'));
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error('OpenAI returned an empty article response.');
   return JSON.parse(content);
@@ -381,7 +381,7 @@ function buildArticleHtml(article, evidence, images) {
 }
 async function prepare() {
   required('BLOGGER_BLOG_ID');
-  required('OPENAI_API_KEY');
+  required('GROQ_API_KEY');
   const history = readHistory();
   const todayRecord = history.find(item => item.pakistanDate === pkDate() && item.postId);
   if (todayRecord?.status === 'PUBLISHED') {
@@ -435,7 +435,7 @@ async function prepare() {
     'SOURCE EVIDENCE JSON:\n' + JSON.stringify(evidence),
     'POSSIBLE INTERNAL LINKS JSON (use only if relevant):\n' + JSON.stringify(internalLinks)
   ].join('\n\n');
-  const article = await openAiJson(system, prompt);
+  const article = await groqJson(system, prompt);
   if (!article.title || !article.html || !article.searchDescription) {
     throw new Error('Article output missed required SEO fields; no post was published.');
   }
