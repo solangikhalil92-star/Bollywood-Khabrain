@@ -11,9 +11,13 @@ const ARTICLE_FILE = path.join(WORK_DIR, 'article.json');
 const PREVIEW_FILE = path.join(WORK_DIR, 'preview.html');
 const IMAGE_DIR = path.join(ROOT, 'public', 'article-images');
 const FEEDS = [
-  'https://news.google.com/rss/search?q=Bollywood+OR+Hindi+cinema+when:1d&hl=en-IN&gl=IN&ceid=IN:en',
-  'https://news.google.com/rss/search?q=Bollywood+film+trailer+actor+actress+box+office+OTT+when:1d&hl=en-IN&gl=IN&ceid=IN:en',
-  'https://news.google.com/rss/search?q=Bollywood+film+industry+celebrity+news+when:1d&hl=en-IN&gl=IN&ceid=IN:en'
+  { url: 'https://www.bollywoodhungama.com/rss/news.xml', source: 'Bollywood Hungama', rank: 0 },
+  { url: 'https://www.hindustantimes.com/feeds/rss/entertainment/bollywood/rssfeed.xml', source: 'Hindustan Times', rank: 0 },
+  { url: 'https://indianexpress.com/section/entertainment/bollywood/feed/', source: 'The Indian Express', rank: 0 },
+  { url: 'https://api.livehindustan.com/feeds/rss/entertainment/rssfeed.xml', source: 'Live Hindustan', rank: 0 },
+  { url: 'https://news.google.com/rss/search?q=Bollywood+OR+Hindi+cinema+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
+  { url: 'https://news.google.com/rss/search?q=Bollywood+film+trailer+actor+actress+box+office+OTT+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 },
+  { url: 'https://news.google.com/rss/search?q=Bollywood+film+industry+celebrity+news+when:1d&hl=en-IN&gl=IN&ceid=IN:en', source: 'Google News', rank: 1 }
 ];
 
 function required(name) {
@@ -50,7 +54,7 @@ function xmlTag(block, tag) {
   const m = block.match(re);
   return m ? decodeEntities(m[1].replace(/<[^>]+>/g, ' ').trim()) : '';
 }
-function parseFeed(xml) {
+function parseFeed(xml, fallbackSource = 'RSS publisher') {
   const blocks = xml.match(/<(?:item|entry)\b[\s\S]*?<\/(?:item|entry)\s*>/gi) || [];
   return blocks.map(block => {
     const title = xmlTag(block, 'title');
@@ -62,7 +66,7 @@ function parseFeed(xml) {
     const dateText = xmlTag(block, 'pubDate') || xmlTag(block, 'published') || xmlTag(block, 'updated');
     const date = dateText ? new Date(dateText) : null;
     const summary = xmlTag(block, 'description') || xmlTag(block, 'summary') || xmlTag(block, 'content');
-    const sourceName = xmlTag(block, 'source') || 'Google News';
+    const sourceName = xmlTag(block, 'source') || fallbackSource;
     if (!title || !/^https?:\/\//i.test(link)) return null;
     return { title, link, summary, sourceName, publishedAt: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null };
   }).filter(Boolean);
@@ -77,13 +81,16 @@ async function fetchText(url, headers = {}) {
   return { text: await response.text(), url: response.url };
 }
 async function discoverTopics() {
-  const settled = await Promise.allSettled(FEEDS.map(async url => {
-    const result = await fetchText(url, { accept: 'application/rss+xml, application/xml, text/xml' });
-    return parseFeed(result.text);
+  const settled = await Promise.allSettled(FEEDS.map(async feed => {
+    const result = await fetchText(feed.url, { accept: 'application/rss+xml, application/xml, text/xml' });
+    return parseFeed(result.text, feed.source).map(item => ({ ...item, feedRank: feed.rank, feedUrl: feed.url }));
   }));
   const all = settled.filter(x => x.status === 'fulfilled').flatMap(x => x.value);
-  if (!all.length) throw new Error('No Bollywood RSS stories could be fetched. No article was published.');
-  const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+  const failed = settled.map((x, i) => x.status === 'rejected' ? FEEDS[i].source + ': ' + x.reason.message : null).filter(Boolean);
+  console.log('RSS feeds: ' + (FEEDS.length - failed.length) + '/' + FEEDS.length + ' fetched; stories parsed: ' + all.length);
+  if (failed.length) console.log('RSS feed errors: ' + failed.join(' | '));
+  if (!all.length) throw new Error('No Bollywood RSS stories could be fetched from direct publishers or Google News.');
+  const cutoff = Date.now() - 72 * 60 * 60 * 1000;
   const seen = new Set();
   return all.filter(item => {
     const time = item.publishedAt ? Date.parse(item.publishedAt) : 0;
@@ -92,7 +99,7 @@ async function discoverTopics() {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  }).sort((a, b) => (a.feedRank - b.feedRank) || (Date.parse(b.publishedAt) - Date.parse(a.publishedAt)));
 }
 function words(value) {
   return new Set(String(value || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ')
@@ -157,8 +164,9 @@ async function getSourceEvidence(topic, allTopics = []) {
     .map(value => String(value || '').trim())
     .filter((value, index, all) => value.length >= 80 && all.indexOf(value) === index);
   const evidenceText = evidenceParts.join('\n\n[Additional source metadata / RSS summary]\n\n').slice(0, 15000);
-  if (evidenceText.replace(/\s/g, '').length < 450) {
-    throw new Error('Publisher page, metadata and RSS summary together provided fewer than 450 usable characters' +
+  const usableEvidenceLength = evidenceText.replace(/\s/g, '').length;
+  if (usableEvidenceLength < 400) {
+    throw new Error('Publisher page, metadata and direct RSS summary together provided only ' + usableEvidenceLength + ' usable characters' +
       (fetched.fetchError ? ' (' + fetched.fetchError + ')' : ''));
   }
   const finalUrl = /^https?:\/\//i.test(fetched.url) && !fetched.url.includes('news.google.com') ? fetched.url : topic.link;
