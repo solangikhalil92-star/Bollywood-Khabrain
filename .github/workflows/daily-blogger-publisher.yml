@@ -2,7 +2,7 @@ name: Bollywood Khabrain Daily Publisher
 
 on:
   schedule:
-    - cron: '0 3 * * *'
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -30,17 +30,15 @@ jobs:
       - name: Validate publisher script syntax
         run: node --check scripts/daily-publisher.mjs
 
-      - name: Generate researched article and three promotional-style images
+      - name: Generate researched article and two original editorial illustrations
         id: prepare
         env:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GROQ_MODEL: openai/gpt-oss-20b
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_IMAGE_MODEL: gpt-image-1
         run: node scripts/daily-publisher.mjs prepare
 
-      - name: Commit generated images to the public repository
+      - name: Commit the two generated SVG illustrations to the public repository
         if: steps.prepare.outputs.article_ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
@@ -62,16 +60,7 @@ jobs:
           sleep 8
           node scripts/daily-publisher.mjs save-draft
 
-      - name: Publish today's prepared or recovered Blogger draft publicly
-        if: steps.prepare.outputs.article_ready == 'true' || steps.prepare.outputs.publish_existing_draft == 'true'
-        env:
-          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
-        run: node scripts/daily-publisher.mjs publish-today
-
-      - name: Save publishing duplicate-protection history
+      - name: Save daily Blogger draft duplicate-protection history
         if: steps.prepare.outputs.article_ready == 'true' || steps.prepare.outputs.publish_existing_draft == 'true'
         run: |
           git config user.name "github-actions[bot]"
