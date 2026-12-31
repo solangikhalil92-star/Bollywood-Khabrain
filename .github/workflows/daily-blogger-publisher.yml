@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  create-and-save-draft:
+  create-and-publish-daily-article:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -50,7 +50,7 @@ jobs:
             git push
           fi
 
-      - name: Save article as Blogger draft (never publish publicly)
+      - name: Save article to Blogger before publishing
         if: steps.prepare.outputs.article_ready == 'true'
         env:
           BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
@@ -61,7 +61,16 @@ jobs:
           sleep 8
           node scripts/daily-publisher.mjs save-draft
 
-      - name: Save draft duplicate-protection history
+      - name: Publish today's generated article publicly on Blogger
+        if: steps.prepare.outputs.article_ready == 'true'
+        env:
+          BLOGGER_BLOG_ID: ${{ secrets.BLOGGER_BLOG_ID }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+        run: node scripts/daily-publisher.mjs publish-today
+
+      - name: Save publishing duplicate-protection history
         if: steps.prepare.outputs.article_ready == 'true'
         run: |
           git config user.name "github-actions[bot]"
